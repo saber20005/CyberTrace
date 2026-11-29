@@ -14,6 +14,7 @@ export async function syncSocSession(uid,shiftId,session,isCurrent) {
   const key=socSessionKey(shiftId);
   const baseKey=progressKey("cybertrace_soc_sync_base:"+shiftId);
   const owner=()=>auth.currentUser?.uid===uid && socSessionKey(shiftId)===key && isCurrent();
+  const originalLocal=localStorage.getItem(key);
   const stored=localStorage.getItem(baseKey);
   const base=stored?JSON.parse(stored):null;
   if (!owner()) throw Error("soc-scope-changed");
@@ -28,6 +29,9 @@ export async function syncSocSession(uid,shiftId,session,isCurrent) {
   });
   if (!owner()) throw Error("soc-scope-changed");
   if (plan.action==="conflict" || plan.action==="empty") return plan;
+  // A second tab may have edited this owner while the transaction ran.
+  if (localStorage.getItem(key)!==originalLocal || localStorage.getItem(baseKey)!==stored)
+    return {action:"conflict"};
   // The transaction has confirmed the snapshot. Write only to the captured
   // owner key; on failure the local attempt stays usable and can be retried.
   localStorage.setItem(key,JSON.stringify(plan.document.session));
