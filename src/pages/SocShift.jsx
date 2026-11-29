@@ -21,6 +21,11 @@ export default function SocShift({ embedded = false, shiftId, onHome, onLibrary,
   const syncAvailable = Boolean(syncUid && import.meta.env.VITE_SOC_CLOUD_SYNC === "true");
   const syncCurrent = async () => {
     if (!syncAvailable || syncLock.current) return;
+    if (Object.entries(drafts).some(([id, entry]) => !session.responses[id] && (entry.priorityId || entry.actionId || entry.note)) ||
+        (correlationId && !session.correlationId)) {
+      setSyncMessage("اعتمد قراراتك غير المحفوظة أولًا قبل المزامنة حتى لا تفقد مسودتك.");
+      return;
+    }
     syncLock.current = true;
     setSyncBusy(true);
     setSyncMessage("جارٍ التحقق من تقدم هذه المناوبة...");
@@ -35,6 +40,7 @@ export default function SocShift({ embedded = false, shiftId, onHome, onLibrary,
       } else {
         setSession(plan.document.session);
         if (plan.action === "download") { setDrafts({}); setCorrelationId(""); setActiveId(shift.alerts[0].id); }
+        setStatus("");
         setSyncMessage("تم التحقق من حفظ تقدم المناوبة في حسابك.");
       }
     } catch {
