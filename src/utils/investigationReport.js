@@ -58,7 +58,7 @@ export function createInvestigationReport(caseData, evidenceId, decisionId, resu
     `المستوى: ${review.difficultyLabel}`,
     `وقت إكمال المحاولة (UTC): ${review.completedAt}`, "",
     "## ملخص النتيجة", "",
-    `- نتيجة هذه المحاولة: ${review.totalScore} / 70 XP`,
+    `- نتيجة هذه المحاولة: ${review.totalScore} / 70 نقطة (درجة المحاولة، وليست مكافأة XP)`,
     `- تحليل الدليل: ${review.evidence.points} / 30`,
     `- قرار الاستجابة: ${review.decision.points} / 40`,
     `- أفضل نتيجة مسجّلة لهذه القضية: ${review.bestScore} / 70`,
