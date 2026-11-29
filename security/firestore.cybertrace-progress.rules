@@ -98,6 +98,21 @@ service cloud.firestore {
       allow update: if owner(uid) && validSocDocument(request.resource.data, shiftId)
         && request.resource.data.revision == resource.data.revision + 1;
     }
+    function validSocArchive(uid, archiveId, shiftId) {
+      let current = get(/databases/$(database)/documents/cybertraceUsers/$(uid)/socSessions/$(shiftId)).data;
+      let after = getAfter(/databases/$(database)/documents/cybertraceUsers/$(uid)/socSessions/$(shiftId)).data;
+      return validSocDocument(request.resource.data, shiftId)
+        && archiveId == shiftId + '-' + string(current.revision)
+        && request.resource.data == current && after.revision == current.revision + 1;
+    }
+    match /cybertraceUsers/{uid}/socArchives/{archiveId} {
+      allow get: if owner(uid);
+      allow list, update, delete: if false;
+      allow create: if owner(uid) && (
+        (archiveId.matches('SOC-SHIFT-01-[0-9]+') && validSocArchive(uid, archiveId, 'SOC-SHIFT-01'))
+        || (archiveId.matches('SOC-SHIFT-02-[0-9]+') && validSocArchive(uid, archiveId, 'SOC-SHIFT-02'))
+        || (archiveId.matches('SOC-SHIFT-03-[0-9]+') && validSocArchive(uid, archiveId, 'SOC-SHIFT-03')));
+    }
     // Other collections stay denied in this standalone reference, but do not
     // replace real production rules if your project has existing collections.
     match /{document=**} { allow read, write: if false; }
