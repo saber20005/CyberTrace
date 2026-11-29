@@ -113,6 +113,33 @@ service cloud.firestore {
         || (archiveId.matches('SOC-SHIFT-02-[0-9]+') && validSocArchive(uid, archiveId, 'SOC-SHIFT-02'))
         || (archiveId.matches('SOC-SHIFT-03-[0-9]+') && validSocArchive(uid, archiveId, 'SOC-SHIFT-03')));
     }
+    function notebookId(caseId) {
+      return caseId in ['INC-0417','INC-1207','INC-1208'];
+    }
+    function validNotebook(data, caseId) {
+      return notebookId(caseId) && data.keys().hasAll(['schemaVersion','revision','notebook'])
+        && data.keys().hasOnly(['schemaVersion','revision','notebook'])
+        && data.schemaVersion == 1 && data.revision is int && data.revision >= 1 && data.revision <= 1000000
+        && data.notebook is map && data.notebook.keys().hasAll(['hypothesis','notes','pinned'])
+        && data.notebook.keys().hasOnly(['hypothesis','notes','pinned'])
+        && data.notebook.hypothesis is string && data.notebook.hypothesis.size() <= 160
+        && data.notebook.notes is string && data.notebook.notes.size() <= 1200
+        && data.notebook.pinned is list && data.notebook.pinned.size() <= 6
+        && (data.notebook.pinned.size() < 1 || (data.notebook.pinned[0] is string && data.notebook.pinned[0].size() <= 64))
+        && (data.notebook.pinned.size() < 2 || (data.notebook.pinned[1] is string && data.notebook.pinned[1].size() <= 64))
+        && (data.notebook.pinned.size() < 3 || (data.notebook.pinned[2] is string && data.notebook.pinned[2].size() <= 64))
+        && (data.notebook.pinned.size() < 4 || (data.notebook.pinned[3] is string && data.notebook.pinned[3].size() <= 64))
+        && (data.notebook.pinned.size() < 5 || (data.notebook.pinned[4] is string && data.notebook.pinned[4].size() <= 64))
+        && (data.notebook.pinned.size() < 6 || (data.notebook.pinned[5] is string && data.notebook.pinned[5].size() <= 64));
+    }
+    match /cybertraceUsers/{uid}/notebooks/{caseId} {
+      allow get: if owner(uid) && notebookId(caseId);
+      allow list, delete: if false;
+      allow create: if owner(uid) && validNotebook(request.resource.data,caseId)
+        && request.resource.data.revision == 1;
+      allow update: if owner(uid) && validNotebook(request.resource.data,caseId)
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
     // Other collections stay denied in this standalone reference, but do not
     // replace real production rules if your project has existing collections.
     match /{document=**} { allow read, write: if false; }
