@@ -121,3 +121,30 @@ test("security boundary: CyberTrace undeclared documents are default-denied",asy
     await assertFails(setDoc(doc(owner,path),attempt));
   }
 });
+
+test("SOC snapshots are owner-only and revision checked, independent from XP", async () => {
+  const uid="soc-owner", first=env.authenticatedContext(uid).firestore(), second=env.authenticatedContext(uid).firestore();
+  const stranger=env.authenticatedContext("soc-other").firestore(), guest=env.unauthenticatedContext().firestore();
+  const soc=(db,id="SOC-SHIFT-01")=>doc(db,"cybertraceUsers",uid,"socSessions",id);
+  const session={version:1,responses:{"SOC-A14":{priorityId:"p1",actionId:"test-action",note:"training only"}},correlationId:null};
+  const row={schemaVersion:1,revision:1,session};
+  await assertSucceeds(setDoc(soc(first),row));
+  assert.deepEqual((await assertSucceeds(getDoc(soc(second)))).data(),row);
+  await assertFails(getDoc(soc(stranger)));
+  await assertFails(setDoc(soc(stranger),{...row,revision:2}));
+  await assertFails(getDoc(soc(guest)));
+  await assertFails(setDoc(soc(guest),{...row,revision:2}));
+  await assertFails(getDocs(collection(first,"cybertraceUsers",uid,"socSessions")));
+  await assertFails(deleteDoc(soc(first)));
+  await assertFails(setDoc(soc(first),row));
+  await assertFails(setDoc(soc(first),{...row,revision:3}));
+  await assertFails(setDoc(soc(first),{...row,revision:2,xp:70}));
+  await assertFails(setDoc(soc(first),{...row,revision:2,session:{...session,correlationId:"premature"}}));
+  await assertFails(setDoc(soc(first,"SOC-SHIFT-02"),row));
+  await assertFails(setDoc(soc(first,"SOC-SHIFT-99"),row));
+  await assertFails(setDoc(soc(first),{...row,revision:2,session:{...session,responses:{"SOC-A14":{priorityId:"p9",actionId:"test",note:""}}}}));
+  await assertFails(setDoc(soc(first),{...row,revision:2,session:{...session,responses:{"SOC-A14":{priorityId:"p1",actionId:"test",note:"x".repeat(351)}}}}));
+  await assertSucceeds(setDoc(soc(second),{...row,revision:2}));
+  assert.equal((await assertSucceeds(getDoc(soc(first)))).data().revision,2);
+  assert.equal((await assertSucceeds(getDoc(ref(first,uid)))).exists(),false);
+});
