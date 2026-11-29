@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { progressKey } from "../utils/progressScope";
 import { createPendingAttempt, createPendingAttemptStore } from "../utils/pendingInvestigation";
 import { completeCaseWithXP } from "../utils/caseProgress";
@@ -26,17 +26,53 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
     return { store, initial: saved ?? createPendingAttempt(caseData), resumed: Boolean(saved) };
   });
   const [attempt, setAttempt] = useState(initial);
+  const [pendingSyncBusy, setPendingSyncBusy] = useState(false);
+  const [pendingSyncStatus, setPendingSyncStatus] = useState("");
+  const pendingSyncLock = useRef(false), live = useRef(true);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const [attemptStatus, setAttemptStatus] = useState(resumed ? "استُعيدت محاولتك غير المكتملة على هذا المتصفح." : "");
   const { step, evidenceChecked, wrongEvidenceIds } = attempt;
   const selectedEvidence = caseData.evidenceOptions.find(option => option.id === attempt.selectedEvidenceId) ?? null;
   const selectedDecision = caseData.decisions.find(option => option.id === attempt.selectedDecisionId) ?? null;
   const decisionChecked = step === 3;
   const changeAttempt = next => {
-    if (!store.isCurrent()) return;
+    if (!store.isCurrent() || pendingSyncLock.current) return;
+    setPendingSyncStatus("");
     setAttempt(next);
     setAttemptStatus(store.save(next)
       ? "محاولتك محفوظة على هذا المتصفح؛ يمكنك العودة إليها لاحقًا."
       : "تعذّر حفظ المحاولة على هذا الجهاز؛ أبقِ الصفحة مفتوحة حتى تكملها.");
+  };
+  const pendingSyncAvailable = Boolean(syncUid && import.meta.env.VITE_SOC_CLOUD_SYNC === "true");
+  const syncPending = async () => {
+    if (!pendingSyncAvailable || pendingSyncLock.current || step === 3) return;
+    pendingSyncLock.current = true;
+    setPendingSyncBusy(true);
+    setPendingSyncStatus("جارٍ التحقق من المحاولة...");
+    try {
+      const { syncPendingAttempt } = await import("../utils/pendingCloudSync.js");
+      const plan = await syncPendingAttempt(syncUid,caseData,attempt,()=>live.current && store.isCurrent());
+      if (!live.current || !store.isCurrent()) return;
+      if (plan.action === "progress-first") {
+        setPendingSyncStatus("زامن نتائج التحقيقات من الإعدادات أولًا، ثم أعد المحاولة.");
+      } else if (plan.action === "conflict") {
+        setPendingSyncStatus("محاولتان مختلفتان أو تعديل في تبويب آخر؛ لم تُستبدل أي نسخة.");
+      } else if (plan.action === "empty") {
+        setPendingSyncStatus("لا توجد محاولة صالحة محفوظة في الحساب بعد.");
+      } else {
+        if (plan.action === "download") {
+          if (!store.save(plan.document.pending.attempt)) throw Error("pending-storage-unavailable");
+          setAttempt(plan.document.pending.attempt);
+        }
+        setAttemptStatus("");
+        setPendingSyncStatus("تم التحقق من حفظ المحاولة غير المكتملة في حسابك.");
+      }
+    } catch {
+      if (live.current) setPendingSyncStatus("تعذّرت المزامنة؛ تبقى محاولتك المحلية محفوظة.");
+    } finally {
+      pendingSyncLock.current = false;
+      if (live.current) setPendingSyncBusy(false);
+    }
   };
   const [awardInfo, setAwardInfo] = useState(null);
   const [resultInfo, setResultInfo] = useState(null);
@@ -94,7 +130,7 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
   };
 
   const completeInvestigation = () => {
-    if (!store.isCurrent() || awarded.current || !selectedEvidence?.correct || !evidenceChecked || !selectedDecision || !Number.isInteger(selectedDecision.points) || selectedDecision.points < 0 || selectedDecision.points > 40) return;
+    if (pendingSyncLock.current || !store.isCurrent() || awarded.current || !selectedEvidence?.correct || !evidenceChecked || !selectedDecision || !Number.isInteger(selectedDecision.points) || selectedDecision.points < 0 || selectedDecision.points > 40) return;
     awarded.current = true;
     const completion = completeCaseWithXP(caseData.id, totalScore);
     if (!completion) { awarded.current = false; return; }
@@ -108,6 +144,7 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
   };
 
   const restart = () => {
+    if (pendingSyncLock.current) return;
     store.clear();
     changeAttempt(createPendingAttempt(caseData));
     setAwardInfo(null);
@@ -126,7 +163,8 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
         <div className="inv-topbar-actions"><BlackBoxAccountButton /><ShareLink url={getShareURL({ view: "investigation", caseId: caseData.id })} label="نسخ رابط هذا التحقيق" /></div>
       </header>
 
-      <div className={`inv-wrapper ${hasAdvancedWorkspace && step === 1 ? "iw-expanded" : ""}`}>
+      {pendingSyncAvailable && step < 3 && <section className="inv-attempt-status" aria-label="مزامنة المحاولة"><button type="button" className="secondary-button" disabled={pendingSyncBusy} onClick={() => void syncPending()}>{pendingSyncBusy ? "جارٍ المزامنة..." : "مزامنة المحاولة الآن"}</button><p role="status" aria-live="polite">{pendingSyncStatus || "استأنف المحاولة غير المكتملة من جهاز آخر بعد مزامنتها."}</p></section>}
+      <div inert={pendingSyncBusy ? true : undefined} className={`inv-wrapper ${hasAdvancedWorkspace && step === 1 ? "iw-expanded" : ""}`}>
         <nav className="inv-progress" aria-label="مراحل التحقيق">
           {["الحادثة", "الأدلة", "القرار", "النتيجة"].map((label, i) => (
             <div key={label} className={`inv-progress-step ${i <= step ? "active" : ""}`} aria-current={i === step ? "step" : undefined}>
