@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { SOC_SHIFTS, SOC_PRIORITIES, getSocShift } from "../data/socShiftCatalog.js";
 import { commitSocAlert, finalizeSocShift, gradeSocSession, loadSocSession, saveSocSession, makeSocShiftReport } from "../utils/socShiftSession.js";
 import { getBlackBoxLearningLink } from "../utils/routes.js";
@@ -15,11 +15,13 @@ export default function SocShift({ embedded = false, shiftId, onHome, onLibrary,
   const [status, setStatus] = useState("");
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
+  const [conflict, setConflict] = useState(null);
+  const [syncRevision, setSyncRevision] = useState(0);
   const live = useRef(true);
   const syncLock = useRef(false);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const syncAvailable = Boolean(syncUid && import.meta.env.VITE_SOC_CLOUD_SYNC === "true");
-  const syncCurrent = async () => {
+  const syncCurrent = async (resolution = null) => {
     if (!syncAvailable || syncLock.current) return;
     if (Object.entries(drafts).some(([id, entry]) => !session.responses[id] && (entry.priorityId || entry.actionId || entry.note)) ||
         (correlationId && !session.correlationId)) {
@@ -31,13 +33,16 @@ export default function SocShift({ embedded = false, shiftId, onHome, onLibrary,
     setSyncMessage("جارٍ التحقق من تقدم هذه المناوبة...");
     try {
       const { syncSocSession } = await import("../utils/socCloudSync.js");
-      const plan = await syncSocSession(syncUid, shift.id, session, () => live.current);
+      const plan = await syncSocSession(syncUid, shift.id, session, () => live.current, resolution);
       if (!live.current) return;
       if (plan.action === "conflict") {
-        setSyncMessage("توجد محاولتان مختلفتان؛ لم تُستبدل أي نسخة. احتفظ بتقدمك حتى تتم مراجعة التعارض.");
+        setConflict(plan.remote ?? null);
+        setSyncMessage("توجد محاولتان مختلفتان؛ لم تُستبدل أي نسخة. اختر النسخة بعد المراجعة، أو أعد فتح الصفحة إذا تغيّرت في تبويب آخر.");
       } else if (plan.action === "empty") {
+        setConflict(null);
         setSyncMessage("لا توجد قرارات مسجلة للمزامنة بعد.");
       } else {
+        setConflict(null);
         setSession(plan.document.session);
         if (plan.action === "download") { setDrafts({}); setCorrelationId(""); setActiveId(shift.alerts[0].id); }
         setStatus("");
@@ -50,6 +55,14 @@ export default function SocShift({ embedded = false, shiftId, onHome, onLibrary,
       if (live.current) setSyncBusy(false);
     }
   };
+  const autoSync = useEffectEvent(() => { void syncCurrent(); });
+  useEffect(() => {
+    if (!syncAvailable) return;
+    const timeout = window.setTimeout(() => autoSync(), 700);
+    const online = () => autoSync();
+    window.addEventListener("online", online);
+    return () => { window.clearTimeout(timeout); window.removeEventListener("online", online); };
+  }, [syncAvailable, syncUid, shift.id, syncRevision]);
   const result = gradeSocSession(session, shift.id);
   const active = shift.alerts.find(alert => alert.id === activeId) || shift.alerts[0];
   const draft = drafts[active.id] || INITIAL_DRAFT();
@@ -65,10 +78,12 @@ export default function SocShift({ embedded = false, shiftId, onHome, onLibrary,
   const persist = next => {
     if (syncLock.current) return;
     setSyncMessage("");
+    setConflict(null);
     setSession(next);
     try {
       saveSocSession(next, undefined, shift.id);
       setStatus("حُفظ تقدم المناوبة محليًا على هذا المتصفح.");
+      setSyncRevision(value => value + 1);
     } catch {
       setStatus("تعذّر الحفظ في المتصفح؛ احتفظ بنسخة من التقرير قبل المغادرة إذا أكملت المناوبة.");
     }
@@ -126,7 +141,7 @@ export default function SocShift({ embedded = false, shiftId, onHome, onLibrary,
         <button type="button" onClick={onPro}>عن Suite Pro</button>
       </nav>
     </header>}
-    {syncAvailable && <section className="soc-footer-actions" aria-label="مزامنة المناوبة"><p role="status" aria-live="polite">{syncMessage || "مزامنة هذه المناوبة مع حساب CyberTrace، دون دمج محاولتين مختلفتين."}</p><button type="button" className="soc-secondary" disabled={syncBusy} onClick={() => void syncCurrent()}>{syncBusy ? "جارٍ المزامنة..." : "مزامنة المناوبة الآن"}</button></section>}
+    {syncAvailable && <section className="soc-footer-actions" aria-label="مزامنة المناوبة"><p role="status" aria-live="polite">{syncMessage || "مزامنة هذه المناوبة مع حساب CyberTrace، دون دمج محاولتين مختلفتين."}</p><button type="button" className="soc-secondary" disabled={syncBusy} onClick={() => void syncCurrent()}>{syncBusy ? "جارٍ المزامنة..." : "مزامنة المناوبة الآن"}</button>{conflict && <div><p>نسخة الحساب: {Object.keys(conflict.session.responses).length}/4 · نسخة الجهاز: {result.handled}/4. ستُحفظ النسخة المستبدلة احتياطيًا.</p><button type="button" disabled={syncBusy} className="soc-secondary" onClick={() => { if (window.confirm("استعادة نسخة الحساب مع حفظ نسخة الجهاز احتياطيًا؟")) void syncCurrent({...conflict, choice:"cloud"}); }}>استعادة نسخة الحساب</button><button type="button" disabled={syncBusy} className="soc-secondary" onClick={() => { if (window.confirm("حفظ نسخة الجهاز وأرشفة نسخة الحساب السابقة؟")) void syncCurrent({...conflict, choice:"local"}); }}>اعتماد نسخة الجهاز</button></div>}</section>}
     <main className="soc-main" inert={syncBusy ? true : undefined}>
       <section className="soc-switcher" aria-label="اختيار مستوى مناوبة SOC">
         <div className="soc-section-head"><h2>مكتبة مناوبات SOC</h2><span>3 مستويات · التدريب مجاني أثناء التطوير</span></div>
