@@ -100,6 +100,30 @@ try {
     assert((await page.locator(".inv-accuracy").innerText()).includes("100/100"));
     await page.screenshot({ path: out + "/beginner-task-" + width + ".png" });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    const perfect = first.decisions.find(item => item.points === 40);
+    const finish = async decision => {
+      await page.getByRole("button", { name: correct.label, exact: true }).click();
+      await page.getByRole("button", { name: /تأكيد الاختيار/ }).click();
+      await page.getByRole("button", { name: /المتابعة إلى القرار/ }).click();
+      await page.getByRole("button", { name: decision.label, exact: true }).click();
+      await page.getByRole("button", { name: /تنفيذ القرار/ }).click();
+      await step("04").waitFor();
+    };
+    for (const [index,decision,earned] of [[2,perfect,20],[3,perfect,0],[4,partial,0]]) {
+      await finish(decision);
+      const current=await inspect();
+      assert.equal(current.xp,70,"retries can earn only a best-score improvement");
+      assert.equal(current.results[first.id].attempts,index);
+      assert.equal(current.results[first.id].bestScore,70);
+      assert.equal(current.results[first.id].lastScore,30+decision.points);
+      assert((await page.locator(".inv-score-box").innerText()).includes("+"+earned+" XP"));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
+      if(index<4) {
+        await page.getByRole("button",{name:"إعادة المحاولة",exact:true}).click();
+        await start();
+      }
+    }
+    assert.equal((await inspect()).calls.length,4,"all attempts still reach the existing BLACKBOX bridge");
     assert.deepEqual(errors, []);
     assert.deepEqual(external, []);
     console.log("PASS investigation attempt " + width + "px: evidence/decision reload, scope isolation, notebook preservation, no duplicate completion, restart and visible beginner objective");
