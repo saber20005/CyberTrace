@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
-import { addXP } from "../utils/xp";
 import { progressKey } from "../utils/progressScope";
 import { createPendingAttempt, createPendingAttemptStore } from "../utils/pendingInvestigation";
-import { recordCaseResult } from "../utils/caseProgress";
+import { completeCaseWithXP } from "../utils/caseProgress";
 import { getCaseDetails } from "../data/caseCatalog";
 import { createInvestigationReport, getInvestigationReview } from "../utils/investigationReport";
 import ShareLink from "../components/ShareLink";
@@ -97,10 +96,12 @@ function InvestigationAttempt({ caseData, onBack, onNext, backLabel = "العو�
   const completeInvestigation = () => {
     if (!store.isCurrent() || awarded.current || !selectedEvidence?.correct || !evidenceChecked || !selectedDecision || !Number.isInteger(selectedDecision.points) || selectedDecision.points < 0 || selectedDecision.points > 40) return;
     awarded.current = true;
+    const completion = completeCaseWithXP(caseData.id, totalScore);
+    if (!completion) { awarded.current = false; return; }
     store.clear();
     setAttemptStatus("");
-    setAwardInfo(addXP(totalScore));
-    setResultInfo(recordCaseResult(caseData.id, totalScore));
+    setAwardInfo(completion.award);
+    setResultInfo(completion.result);
     void blackBox.recordCompletion(caseData.id, totalScore).catch(() => {});
     trackEvent("training_complete", { case_id: caseData.id, score: totalScore });
     setAttempt({ ...attempt, step: 3 });
@@ -285,7 +286,8 @@ function InvestigationAttempt({ caseData, onBack, onNext, backLabel = "العو�
                 <div className="inv-score-box">
                   <span className="incident-label">النتيجة</span>
                   <p>تقييم دقة تحليل الأدلة: {investigationScore} / 100 · {wrongEvidenceIds.length} خيارات أدلة خاطئة مختلفة</p>
-                  <strong>{totalScore} / 70 XP</strong>
+                  <strong>{totalScore} / 70</strong>
+                  {awardInfo && <p className="inv-accuracy" role="status">نقاط الخبرة المكتسبة: +{awardInfo.earnedXP} XP · {awardInfo.earnedXP > 0 ? "احتُسب تحسّن أفضل نتيجة فقط." : "لم تتحسّن أفضل نتيجة؛ سُجلت المحاولة دون نقاط إضافية."}</p>}
                   <small>تم حل الحادثة {caseData.id}</small>
                 </div>
 
