@@ -140,6 +140,49 @@ service cloud.firestore {
       allow update: if owner(uid) && validNotebook(request.resource.data,caseId)
         && request.resource.data.revision == resource.data.revision + 1;
     }
+    function pendingIds(ids) {
+      return ids is list && ids.size() <= 12
+        && (ids.size() < 1 || (ids[0] is string && ids[0].size() <= 64))
+        && (ids.size() < 2 || (ids[1] is string && ids[1].size() <= 64))
+        && (ids.size() < 3 || (ids[2] is string && ids[2].size() <= 64))
+        && (ids.size() < 4 || (ids[3] is string && ids[3].size() <= 64))
+        && (ids.size() < 5 || (ids[4] is string && ids[4].size() <= 64))
+        && (ids.size() < 6 || (ids[5] is string && ids[5].size() <= 64))
+        && (ids.size() < 7 || (ids[6] is string && ids[6].size() <= 64))
+        && (ids.size() < 8 || (ids[7] is string && ids[7].size() <= 64))
+        && (ids.size() < 9 || (ids[8] is string && ids[8].size() <= 64))
+        && (ids.size() < 10 || (ids[9] is string && ids[9].size() <= 64))
+        && (ids.size() < 11 || (ids[10] is string && ids[10].size() <= 64))
+        && (ids.size() < 12 || (ids[11] is string && ids[11].size() <= 64));
+    }
+    function validPending(data, caseId) {
+      let p = data.pending;
+      let a = p.attempt;
+      return caseId in caseIds()
+        && data.keys().hasAll(['schemaVersion','revision','pending'])
+        && data.keys().hasOnly(['schemaVersion','revision','pending'])
+        && data.schemaVersion == 1 && data.revision is int && data.revision >= 1 && data.revision <= 1000000
+        && p is map && p.keys().hasAll(['schemaVersion','caseId','signature','completionStamp','updatedAt','attempt'])
+        && p.keys().hasOnly(['schemaVersion','caseId','signature','completionStamp','updatedAt','attempt'])
+        && p.schemaVersion == 1 && p.caseId == caseId
+        && p.signature is string && p.signature.size() <= 16
+        && (p.completionStamp == null || (p.completionStamp is string && p.completionStamp.size() <= 80))
+        && p.updatedAt is int && p.updatedAt > 0
+        && a is map && a.keys().hasAll(['step','selectedEvidenceId','evidenceChecked','selectedDecisionId','wrongEvidenceIds','evidenceOrder','decisionOrder'])
+        && a.keys().hasOnly(['step','selectedEvidenceId','evidenceChecked','selectedDecisionId','wrongEvidenceIds','evidenceOrder','decisionOrder'])
+        && a.step is int && a.step in [0,1,2] && a.evidenceChecked is bool
+        && (a.selectedEvidenceId == null || (a.selectedEvidenceId is string && a.selectedEvidenceId.size() <= 64))
+        && (a.selectedDecisionId == null || (a.selectedDecisionId is string && a.selectedDecisionId.size() <= 64))
+        && pendingIds(a.wrongEvidenceIds) && pendingIds(a.evidenceOrder) && pendingIds(a.decisionOrder);
+    }
+    match /cybertraceUsers/{uid}/pendingAttempts/{caseId} {
+      allow get: if owner(uid) && caseId in caseIds();
+      allow list, delete: if false;
+      allow create: if owner(uid) && validPending(request.resource.data,caseId)
+        && request.resource.data.revision == 1;
+      allow update: if owner(uid) && validPending(request.resource.data,caseId)
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
     // Other collections stay denied in this standalone reference, but do not
     // replace real production rules if your project has existing collections.
     match /{document=**} { allow read, write: if false; }
