@@ -68,6 +68,36 @@ service cloud.firestore {
       allow create, update: if owner(uid) && validProgress(request.resource.data);
       allow delete: if false;
     }
+    // Separate self-reported SOC training snapshots; no XP or certificate authority.
+    function validSocResponse(row) {
+      return row is map && row.keys().hasAll(['priorityId','actionId','note'])
+        && row.keys().hasOnly(['priorityId','actionId','note'])
+        && row.priorityId in ['p1','p2','p3','p4']
+        && row.actionId is string && row.actionId.size() > 0 && row.actionId.size() <= 64
+        && row.note is string && row.note.size() <= 350;
+    }
+    function validSocRows(rows, shiftId) {
+      return rows is map && ((shiftId == 'SOC-SHIFT-01' && rows.keys().hasOnly(['SOC-A14', 'SOC-B08', 'SOC-C03', 'SOC-D01']) && (!('SOC-A14' in rows) || validSocResponse(rows['SOC-A14'])) && (!('SOC-B08' in rows) || validSocResponse(rows['SOC-B08'])) && (!('SOC-C03' in rows) || validSocResponse(rows['SOC-C03'])) && (!('SOC-D01' in rows) || validSocResponse(rows['SOC-D01'])))
+        || (shiftId == 'SOC-SHIFT-02' && rows.keys().hasOnly(['SOC-E21', 'SOC-F10', 'SOC-G04', 'SOC-H02']) && (!('SOC-E21' in rows) || validSocResponse(rows['SOC-E21'])) && (!('SOC-F10' in rows) || validSocResponse(rows['SOC-F10'])) && (!('SOC-G04' in rows) || validSocResponse(rows['SOC-G04'])) && (!('SOC-H02' in rows) || validSocResponse(rows['SOC-H02'])))
+        || (shiftId == 'SOC-SHIFT-03' && rows.keys().hasOnly(['SOC-J19', 'SOC-K07', 'SOC-L05', 'SOC-M02']) && (!('SOC-J19' in rows) || validSocResponse(rows['SOC-J19'])) && (!('SOC-K07' in rows) || validSocResponse(rows['SOC-K07'])) && (!('SOC-L05' in rows) || validSocResponse(rows['SOC-L05'])) && (!('SOC-M02' in rows) || validSocResponse(rows['SOC-M02']))));
+    }
+    function validSocDocument(data, shiftId) {
+      return data.keys().hasAll(['schemaVersion','revision','session'])
+        && data.keys().hasOnly(['schemaVersion','revision','session'])
+        && data.schemaVersion == 1 && data.revision is int && data.revision >= 1 && data.revision <= 1000000
+        && data.session is map && data.session.keys().hasAll(['version','responses','correlationId'])
+        && data.session.keys().hasOnly(['version','responses','correlationId'])
+        && data.session.version == 1 && validSocRows(data.session.responses, shiftId)
+        && (data.session.correlationId == null || (data.session.responses.size() == 4
+          && data.session.correlationId is string && data.session.correlationId.size() > 0 && data.session.correlationId.size() <= 64));
+    }
+    match /cybertraceUsers/{uid}/socSessions/{shiftId} {
+      allow get: if owner(uid) && shiftId in ['SOC-SHIFT-01','SOC-SHIFT-02','SOC-SHIFT-03'];
+      allow list, delete: if false;
+      allow create: if owner(uid) && validSocDocument(request.resource.data, shiftId) && request.resource.data.revision == 1;
+      allow update: if owner(uid) && validSocDocument(request.resource.data, shiftId)
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
     // Other collections stay denied in this standalone reference, but do not
     // replace real production rules if your project has existing collections.
     match /{document=**} { allow read, write: if false; }
