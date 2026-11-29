@@ -1,0 +1,36 @@
+import { doc, runTransaction } from "firebase/firestore";
+import { auth, db } from "../firebase.js";
+import { progressKey } from "./progressScope.js";
+import { cloudSyncEnabled } from "./cloudProgress.js";
+import { planSocSync, knownSocShift } from "./socCloudModel.js";
+import { socSessionKey } from "./socShiftSession.js";
+
+// Explicit sync for the current signed-in account only. No guest migration,
+// XP writes, or overwrite of an independently edited attempt.
+export async function syncSocSession(uid,shiftId,session,isCurrent) {
+  if (!knownSocShift(shiftId) || !uid || auth.currentUser?.uid !== uid ||
+      !cloudSyncEnabled(uid) || import.meta.env.VITE_SOC_CLOUD_SYNC !== "true")
+    throw Error("soc-sync-not-enabled");
+  const key=socSessionKey(shiftId);
+  const baseKey=progressKey("cybertrace_soc_sync_base:"+shiftId);
+  const owner=()=>auth.currentUser?.uid===uid && socSessionKey(shiftId)===key && isCurrent();
+  const stored=localStorage.getItem(baseKey);
+  const base=stored?JSON.parse(stored):null;
+  if (!owner()) throw Error("soc-scope-changed");
+  const reference=doc(db,"cybertraceUsers",uid,"socSessions",shiftId);
+  const plan=await runTransaction(db,async tx=>{
+    if (!owner()) throw Error("soc-scope-changed");
+    const snap=await tx.get(reference);
+    if (!owner()) throw Error("soc-scope-changed");
+    const next=planSocSync(session,snap.exists()?snap.data():null,base,shiftId);
+    if (next.action==="upload") tx.set(reference,next.document);
+    return next;
+  });
+  if (!owner()) throw Error("soc-scope-changed");
+  if (plan.action==="conflict" || plan.action==="empty") return plan;
+  // The transaction has confirmed the snapshot. Write only to the captured
+  // owner key; on failure the local attempt stays usable and can be retried.
+  localStorage.setItem(key,JSON.stringify(plan.document.session));
+  localStorage.setItem(baseKey,JSON.stringify(plan.document));
+  return plan;
+}
