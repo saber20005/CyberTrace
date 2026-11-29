@@ -28,7 +28,13 @@ export async function syncSocSession(uid,shiftId,session,isCurrent, resolution =
     if (resolution && (!remote || remote.revision!==resolution.revision || !sameSocSession(remote.session,resolution.session))) return {action:"conflict",remote};
     const next=resolution?.choice==="cloud" ? {action:"download",document:remote} : resolution?.choice==="local" ? {action:"upload",document:{schemaVersion:1,revision:remote.revision+1,session}} : planSocSync(session,remote,base,shiftId);
     if (next.action==="conflict") return {...next,remote};
-    if (next.action==="upload") tx.set(reference,next.document);
+    if (next.action==="upload") {
+      if (resolution?.choice==="local" && remote) {
+        // The remote copy is archived atomically before explicit replacement.
+        tx.set(doc(db,"cybertraceUsers",uid,"socArchives",shiftId+"-"+remote.revision),remote);
+      }
+      tx.set(reference,next.document);
+    }
     return next;
   });
   if (!owner()) throw Error("soc-scope-changed");
