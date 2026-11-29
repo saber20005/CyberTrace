@@ -182,3 +182,21 @@ test("notebooks remain private, bounded and revision checked",async()=>{
  await assertFails(deleteDoc(target));
  await assertFails(getDocs(collection(db,"cybertraceUsers",uid,"notebooks")));
 });
+
+test("pending drafts are owner-scoped and cannot contain results, finished steps or unbounded choices",async()=>{
+ const uid="pending-owner",db=env.authenticatedContext(uid).firestore(),other=env.authenticatedContext("pending-other").firestore();
+ const path="cybertraceUsers/"+uid+"/pendingAttempts/INC-0417",target=doc(db,path);
+ const row={schemaVersion:1,revision:1,pending:{schemaVersion:1,caseId:"INC-0417",signature:"abc123",completionStamp:null,updatedAt:1764417600000,attempt:{step:1,selectedEvidenceId:null,evidenceChecked:false,selectedDecisionId:null,wrongEvidenceIds:[],evidenceOrder:["a","b"],decisionOrder:["c","d"]}}};
+ await assertSucceeds(setDoc(target,row));
+ assert.deepEqual((await assertSucceeds(getDoc(target))).data(),row);
+ await assertFails(getDoc(doc(other,path)));
+ await assertFails(setDoc(doc(other,path),{...row,revision:2}));
+ await assertFails(setDoc(target,{...row,revision:2,xp:70}));
+ await assertFails(setDoc(target,{...row,revision:2,pending:{...row.pending,attempt:{...row.pending.attempt,step:3}}}));
+ await assertFails(setDoc(target,{...row,revision:2,pending:{...row.pending,attempt:{...row.pending.attempt,evidenceOrder:Array(13).fill("a")}}}));
+ await assertFails(setDoc(target,{...row,revision:2,pending:{...row.pending,caseId:"INC-0512"}}));
+ await assertFails(setDoc(target,row));
+ await assertSucceeds(setDoc(target,{...row,revision:2}));
+ await assertFails(deleteDoc(target));
+ await assertFails(getDocs(collection(db,"cybertraceUsers",uid,"pendingAttempts")));
+});
