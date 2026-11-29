@@ -293,6 +293,7 @@ function App() {
       <Suspense fallback={<LoadingScreen inline message="جارٍ تحميل التحقيق..." />}><InvestigationAttempt
         key={`${investigationRun}:${user?.uid ?? "guest"}`}
         caseData={selectedCase}
+        syncUid={syncEnabled ? user?.uid ?? null : null}
         onBack={() => { if (window.history.state?.cybertraceHasReturnEntry === true && window.history.state?.cybertraceNavigationSession === navigationSession.current) window.history.back(); else if (returnView === "library") goLibrary(); else goHome(); }}
         backLabel={returnView === "library" ? "العودة لمكتبة التحقيقات" : "العودة للرئيسية"}
         onNext={() => startInvestigation(null, returnView, "next_case")}
