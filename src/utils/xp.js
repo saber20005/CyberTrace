@@ -1,7 +1,8 @@
 import { progressKey } from "./progressScope.js";
 const STORAGE_KEY = "cybertrace_xp";
-let sessionXP = 0;
-let pendingWrite = false;
+// Storage-failure fallback must never leak a balance across account scopes.
+const sessionXP = new Map();
+const pendingWrites = new Set();
 
 // Career-ladder levels for a security analyst. Adjust thresholds as more
 // investigations get added — these assume ~30-70 XP per case.
@@ -15,25 +16,28 @@ export const LEVELS = [
 ];
 
 export function getXP() {
-  if (pendingWrite) return sessionXP;
+  const key = progressKey(STORAGE_KEY);
+  if (pendingWrites.has(key)) return sessionXP.get(key) ?? 0;
   try {
-    const raw = localStorage.getItem(progressKey(STORAGE_KEY));
+    const raw = localStorage.getItem(key);
     const value = raw === null ? 0 : Number(raw);
-    sessionXP = Number.isSafeInteger(value) && value >= 0 ? value : 0;
-    return sessionXP;
+    const xp = Number.isSafeInteger(value) && value >= 0 ? value : 0;
+    sessionXP.set(key, xp);
+    return xp;
   } catch {
-    // Keep the current session usable when browser storage is unavailable.
-    return sessionXP;
+    // Keep the current owner session usable when browser storage is unavailable.
+    return sessionXP.get(key) ?? 0;
   }
 }
 
 function setXP(value) {
-  sessionXP = value;
+  const key = progressKey(STORAGE_KEY);
+  sessionXP.set(key, value);
   try {
-    localStorage.setItem(progressKey(STORAGE_KEY), String(value));
-    pendingWrite = false;
+    localStorage.setItem(key, String(value));
+    pendingWrites.delete(key);
   } catch {
-    pendingWrite = true;
+    pendingWrites.add(key);
   }
 }
 
