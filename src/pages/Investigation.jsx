@@ -18,7 +18,7 @@ function Investigation(props) {
   return <InvestigationAttempt key={progressKey("attempt") + ":" + props.caseData.id} {...props} />;
 }
 
-function InvestigationAttempt({ caseData, onBack, onNext, backLabel = "العودة لمكتبة التحقيقات" }) {
+function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLabel = "العودة لمكتبة التحقيقات" }) {
   const blackBox = useBlackBox();
   const [{ store, initial, resumed }] = useState(() => {
     const store = createPendingAttemptStore(caseData);
@@ -186,12 +186,12 @@ function InvestigationAttempt({ caseData, onBack, onNext, backLabel = "العو�
                 </p>
                 {hasAdvancedWorkspace && details.difficulty === "beginner" && <p className="inv-task-guidance">اقرأ السجل الأساسي أدناه، ثم اختر الدليل. يمكنك فتح أدوات التحليل الإضافية للمقارنة وتدوين فرضيتك.</p>}
 
-                {hasAdvancedWorkspace && details.difficulty !== "beginner" ? <InvestigationWorkspace caseId={caseData.id} /> : <div className="inv-log" tabIndex={0} role="region" aria-label="السجل الأساسي للتحقيق">
+                {hasAdvancedWorkspace && details.difficulty !== "beginner" ? <InvestigationWorkspace caseId={caseData.id} syncUid={syncUid} /> : <div className="inv-log" tabIndex={0} role="region" aria-label="السجل الأساسي للتحقيق">
                   {caseData.logLines.map((line, i) => <p key={i} className="inv-log-line">{line}</p>)}
                 </div>}
                 {hasAdvancedWorkspace && details.difficulty === "beginner" && <details className="inv-workspace-disclosure">
                   <summary>أدوات تحليل إضافية: الخط الزمني ودفتر الفرضيات</summary>
-                  <InvestigationWorkspace caseId={caseData.id} />
+                  <InvestigationWorkspace caseId={caseData.id} syncUid={syncUid} />
                 </details>}
 
                 <p className="inv-accuracy" role="status">دقة تحليل الأدلة: {investigationScore}/100 · كل خيار دليل خاطئ مختلف −10 · الحد الأدنى 40</p>
