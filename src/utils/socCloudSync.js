@@ -29,8 +29,8 @@ export async function syncSocSession(uid,shiftId,session,isCurrent, resolution =
     const next=resolution?.choice==="cloud" ? {action:"download",document:remote} : resolution?.choice==="local" ? {action:"upload",document:{schemaVersion:1,revision:remote.revision+1,session}} : planSocSync(session,remote,base,shiftId);
     if (next.action==="conflict") return {...next,remote};
     if (next.action==="upload") {
-      if (resolution?.choice==="local" && remote) {
-        // The remote copy is archived atomically before explicit replacement.
+      if (remote && (resolution?.choice==="local" || remote.session.correlationId !== null)) {
+        // Preserve completed attempts and explicitly superseded conflict copies.
         tx.set(doc(db,"cybertraceUsers",uid,"socArchives",shiftId+"-"+remote.revision),remote);
       }
       tx.set(reference,next.document);
