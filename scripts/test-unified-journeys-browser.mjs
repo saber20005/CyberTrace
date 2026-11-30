@@ -41,10 +41,12 @@ try {
     const card=page.locator('[data-purple-lab="'+id+'"]');
     assert.equal(await card.count(),1);
     const links=await card.locator("a").evaluateAll(nodes=>nodes.map(node=>node.href));
-    assert.equal(links.length,3);
+    assert.equal(links.length,4);
     assert.equal(links[0],"https://blackboxlab.dev/training-kit/purple-team/index.html?lab="+id);
     assert.equal(links[1],"https://www.cybertracelab.dev/training/"+id.toLowerCase()+"-incident.txt");
     assert.equal(links[2],"https://www.cybertracelab.dev/?case="+caseId);
+    assert.equal(links[3],"https://blackboxlab.dev/training-kit/purple-team/index.html?lab="+id+"&assessment=defensive#purple-verified");
+    assert.match(await card.locator(".ct-purple-verified").innerText(),/بحساب BLACKBOX فقط/);
     const response=await page.request.get(origin+new URL(links[1]).pathname);
     assert.equal(response.status(),200);
     assert.match(await response.text(),/SYNTHETIC TRAINING EVIDENCE/);
