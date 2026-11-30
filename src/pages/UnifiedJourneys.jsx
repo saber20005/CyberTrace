@@ -4,6 +4,8 @@ import {PURPLE_LABS,purpleLabURL,purpleCaseURL} from "../data/purpleTeamLabs.js"
 import {getCaseResults,getCompletedCaseIds} from "../utils/caseProgress.js";
 import {cyberJourneyProgress} from "../utils/suiteJourneyProgress.js";
 import {useBlackBox} from "../blackbox/useBlackBox.js";
+import PurpleTeamChallenges from "../components/PurpleTeamChallenges.jsx";
+import {progressKey} from "../utils/progressScope.js";
 import "./UnifiedJourneys.css";
 
 export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
@@ -34,6 +36,7 @@ export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
      <h3>{lab.title}</h3>
      <p>{lab.objectives.join(" · ")}</p>
      <div className="ct-suite-next"><a href={purpleLabURL(lab.id)} target="_blank" rel="noopener noreferrer">افتح المختبر العملي ←</a><a href={"https://www.cybertracelab.dev/training/"+lab.evidence} download={lab.evidence}>تنزيل أدلة الحادثة</a><a href={purpleCaseURL(lab.id)}>ابدأ التحقيق الدفاعي ←</a></div>
+     <PurpleTeamChallenges key={progressKey("purple-challenge:"+lab.id)} labId={lab.id}/>
     </div>
    </article>)}</div>
    <p>المراجعة محلية وغير موثّقة، ولا تمنح المهمة مكافأة أو شهادة إضافية. نتائج التحقيقات الحالية تبقى كما هي.</p>
