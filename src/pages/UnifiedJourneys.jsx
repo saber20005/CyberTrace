@@ -1,5 +1,6 @@
 import {useEffect} from "react";
 import {SUITE_PATHWAYS,suiteStepURL} from "../data/unifiedPathways.js";
+import {PURPLE_LABS,purpleLabURL,purpleCaseURL} from "../data/purpleTeamLabs.js";
 import {getCaseResults,getCompletedCaseIds} from "../utils/caseProgress.js";
 import {cyberJourneyProgress} from "../utils/suiteJourneyProgress.js";
 import {useBlackBox} from "../blackbox/useBlackBox.js";
@@ -24,13 +25,19 @@ export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
    <div className="ct-suite-connection" role="status"><p>{remoteMessage}</p>{!bridge.status.user&&bridge.status.enabled&&<button type="button" onClick={bridge.openLink}>ربط حساب BLACKBOX</button>}{bridge.status.user&&["error","unknown"].includes(sample.remotePhase)&&<button type="button" onClick={bridge.retryPracticalProgress}>إعادة تحميل التقدم</button>}</div>
    <details className="ct-suite-provenance"><summary>مصدر التقدم وحدوده</summary><p>يعرض هذا المركز نتائج التدريب في حساب CyberTrace الحالي ومراحل حساب BLACKBOX الذي اخترت ربطه. يقرأ المركز نسخة تقدم حساب BLACKBOX ويستخدم حالة اكتمال المراحل؛ لا يعرض ملاحظات المختبر أو ينسخها إلى سجل التحقيقات. الإنجاز تدريبي غير موثّق خادميًا، والتحقيق لا يؤكّد تنفيذ المختبر العملي. روابط الخطوات لا تحمل بيانات حسابك أو نقاطه.</p></details>
   </section>
-  <aside className="ct-suite-intro" aria-label="مهمة Purple Team الأولى">
-   <span>BLACKBOX × CYBERTRACE 2.0 · PT-001 · تجريبي</span>
-   <h2>من اختبار ضوابط SQL إلى التحقيق في حادثة</h2>
-   <p>ابدأ من مختبر BLACKBOX المحلي، ثم اربط سجلات التطبيق وقاعدة البيانات في حادثة INC-1101. السجل اصطناعي ومستقل عن تشغيل مختبرك.</p>
-   <div className="ct-suite-next"><a href="https://blackboxlab.dev/?view=journeys" target="_blank" rel="noopener noreferrer">افتح مختبر BLACKBOX ←</a><a href="https://www.cybertracelab.dev/training/pt-001-incident.txt" download="pt-001-incident.txt">تنزيل أدلة الحادثة</a><a href="https://www.cybertracelab.dev/?case=INC-1101">ابدأ التحقيق الدفاعي ←</a></div>
-   <p>وثّق ما حدث وسلسلة الأدلة ونطاق الأثر والاحتواء والإصلاح، وقارنها بنتائج اختبار الضوابط المحلي. المهمة مجانية ومراجعتها ذاتية؛ لا تمنح مكافأة أو شهادة إضافية.</p>
-  </aside>
+  <section className="ct-suite-intro" aria-label="مختبرات Purple Team">
+   <span>BLACKBOX × CYBERTRACE 2.0 · LAB ENGINE</span>
+   <h2>ساحة المختبرات المشتركة</h2>
+   <p>اختر مختبرًا محليًا ثم حقّق في حادثة مرتبطة بالضوابط نفسها. ملفات الحوادث اصطناعية ومستقلة عن تشغيل المختبر.</p>
+   <div className="ct-suite-grid">{PURPLE_LABS.map(lab=><article className="ct-purple-lab-card" key={lab.id} data-purple-lab={lab.id}>
+    <div className="ct-suite-card-body"><small>{lab.id} · {lab.difficulty==="beginner"?"مبتدئ":"متوسط"} · {lab.minutes} دقيقة تقديرية</small>
+     <h3>{lab.title}</h3>
+     <p>{lab.objectives.join(" · ")}</p>
+     <div className="ct-suite-next"><a href={purpleLabURL(lab.id)} target="_blank" rel="noopener noreferrer">افتح المختبر العملي ←</a><a href={"https://www.cybertracelab.dev/training/"+lab.evidence} download={lab.evidence}>تنزيل أدلة الحادثة</a><a href={purpleCaseURL(lab.id)}>ابدأ التحقيق الدفاعي ←</a></div>
+    </div>
+   </article>)}</div>
+   <p>المراجعة محلية وغير موثّقة، ولا تمنح المهمة مكافأة أو شهادة إضافية. نتائج التحقيقات الحالية تبقى كما هي.</p>
+  </section>
   <div className="ct-suite-grid">{SUITE_PATHWAYS.map((path,index)=>{
    const summary=cyberJourneyProgress(path,statusOf,bridge.status);
    return <details className="ct-suite-card" key={path.id} open={index===0}>
