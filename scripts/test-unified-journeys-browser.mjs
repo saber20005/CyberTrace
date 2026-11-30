@@ -50,6 +50,23 @@ try {
     assert.match(await response.text(),/SYNTHETIC TRAINING EVIDENCE/);
    }
 
+   const challengePanel=page.locator('[data-purple-lab="PT-002"] .ct-challenge-panel');
+   await challengePanel.locator("summary").click();
+   assert.equal(await challengePanel.locator("form").count(),3);
+   const question=challengePanel.locator("form").first();
+   await question.locator("input").fill("9");
+   await question.getByRole("button",{name:"تحقق من الإجابة"}).click();
+   assert.match(await question.locator("[role=status]").innerText(),/غير صحيح/);
+   await question.getByRole("button",{name:"تلميح تدريجي"}).click();
+   assert.equal(await question.locator("li").count(),1);
+   await question.locator("input").fill("٢");
+   await question.getByRole("button",{name:"تحقق من الإجابة"}).click();
+   assert.match(await question.locator("[role=status]").innerText(),/^صحيح/);
+   assert.equal(await question.locator("input").isDisabled(),true);
+   await challengePanel.getByRole("button",{name:"إعادة التحديات"}).click();
+   assert.equal(await question.locator("input").isDisabled(),false);
+   assert.equal(await question.locator("input").inputValue(),"");
+   await challengePanel.locator("summary").click();
    assert.equal(await page.locator(".ct-suite-card li").count(),16,"all public steps are present");
    assert.equal(await panels.first().evaluate(node=>node.open),true,"first journey open by default");
    assert.equal(await panels.nth(1).evaluate(node=>node.open),false,"other journeys collapsed");
