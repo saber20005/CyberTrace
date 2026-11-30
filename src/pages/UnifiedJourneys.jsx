@@ -29,7 +29,7 @@ export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
    <span>BLACKBOX × CYBERTRACE 2.0 · LAB ENGINE</span>
    <h2>ساحة المختبرات المشتركة</h2>
    <p>اختر مختبرًا محليًا ثم حقّق في حادثة مرتبطة بالضوابط نفسها. ملفات الحوادث اصطناعية ومستقلة عن تشغيل المختبر.</p>
-   <div className="ct-suite-grid">{PURPLE_LABS.map(lab=><article className="ct-suite-card" key={lab.id} data-purple-lab={lab.id}>
+   <div className="ct-suite-grid">{PURPLE_LABS.map(lab=><article className="ct-purple-lab-card" key={lab.id} data-purple-lab={lab.id}>
     <div className="ct-suite-card-body"><small>{lab.id} · {lab.difficulty==="beginner"?"مبتدئ":"متوسط"} · {lab.minutes} دقيقة تقديرية</small>
      <h3>{lab.title}</h3>
      <p>{lab.objectives.join(" · ")}</p>
