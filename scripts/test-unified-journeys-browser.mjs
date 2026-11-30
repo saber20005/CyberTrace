@@ -34,6 +34,22 @@ try {
    const panels=page.locator("details.ct-suite-card");
    await panels.first().waitFor({state:"visible"});
    assert.equal(await panels.count(),4,"all four journeys exist");
+   const labs=page.locator(".ct-purple-lab-card");
+   assert.equal(await labs.count(),2,"two independent lab cards");
+   assert.equal(await page.locator(".ct-suite-card").count(),4,"lab cards are not journey progress cards");
+   for(const [id,caseId] of [["PT-001","INC-1101"],["PT-002","INC-0417"]]){
+    const card=page.locator('[data-purple-lab="'+id+'"]');
+    assert.equal(await card.count(),1);
+    const links=await card.locator("a").evaluateAll(nodes=>nodes.map(node=>node.href));
+    assert.equal(links.length,3);
+    assert.equal(links[0],"https://blackboxlab.dev/training-kit/purple-team/index.html?lab="+id);
+    assert.equal(links[1],"https://www.cybertracelab.dev/training/"+id.toLowerCase()+"-incident.txt");
+    assert.equal(links[2],"https://www.cybertracelab.dev/?case="+caseId);
+    const response=await page.request.get(origin+new URL(links[1]).pathname);
+    assert.equal(response.status(),200);
+    assert.match(await response.text(),/SYNTHETIC TRAINING EVIDENCE/);
+   }
+
    assert.equal(await page.locator(".ct-suite-card li").count(),16,"all public steps are present");
    assert.equal(await panels.first().evaluate(node=>node.open),true,"first journey open by default");
    assert.equal(await panels.nth(1).evaluate(node=>node.open),false,"other journeys collapsed");
