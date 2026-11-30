@@ -37,6 +37,7 @@ export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
      <p>{lab.objectives.join(" · ")}</p>
      <div className="ct-suite-next"><a href={purpleLabURL(lab.id)} target="_blank" rel="noopener noreferrer">افتح المختبر العملي ←</a><a href={"https://www.cybertracelab.dev/training/"+lab.evidence} download={lab.evidence}>تنزيل أدلة الحادثة</a><a href={purpleCaseURL(lab.id)}>ابدأ التحقيق الدفاعي ←</a></div>
      <PurpleTeamChallenges key={progressKey("purple-challenge:"+lab.id)} labId={lab.id}/>
+     <p className="ct-purple-verified"><a href={purpleLabURL(lab.id)+"&assessment=defensive#purple-verified"} target="_blank" rel="noopener noreferrer">مركز التقييم الخادمي في BLACKBOX ←</a><small>التقييم عند إتاحته يرتبط بحساب BLACKBOX فقط. لا يغيّر نتائج أو XP حساب CyberTrace.</small></p>
     </div>
    </article>)}</div>
    <p>المراجعة محلية وغير موثّقة، ولا تمنح المهمة مكافأة أو شهادة إضافية. نتائج التحقيقات الحالية تبقى كما هي.</p>
