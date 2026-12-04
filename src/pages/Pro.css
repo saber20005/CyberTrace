@@ -157,3 +157,12 @@
 .suite-pro-membership-state [role="alert"] {color: var(--ct-fg);}
 .suite-pro-membership-state button:focus-visible {outline: 3px solid var(--ct-gold-bright);outline-offset: 3px;}
 @media(prefers-reduced-motion:reduce) {.suite-pro-membership-state *{transition: none!important;}}
+
+.suite-pro-training-body,.suite-pro-training-body form{display:grid;gap:12px;min-width:0}
+.suite-pro-training-body label{display:grid;gap:6px;min-width:0}
+.suite-pro-training-body input,.suite-pro-training-body select,.suite-pro-training-body button,.suite-pro-training>button{min-height:44px;max-width:100%;font:inherit;padding:.6rem .8rem;border:1px solid currentColor;border-radius:.5rem;background:transparent;color:inherit}
+.suite-pro-training-body select option{background:var(--panel,#172638);color:var(--text,#edf3fc)}
+.suite-pro-training-body button:disabled{opacity:.6;cursor:not-allowed}
+.suite-training-evidence{max-width:100%;min-width:0;border:1px solid currentColor;border-radius:.5rem;padding:.75rem;text-align:left}
+.suite-training-evidence pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem;margin:.5rem 0}
+.suite-pro-training-body p{overflow-wrap:anywhere}
