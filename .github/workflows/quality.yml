@@ -46,3 +46,4 @@ jobs:
           node scripts/test-home-navbar-browser.mjs
           node scripts/test-investigation-attempt-browser.mjs
           node scripts/test-certificate-progress-browser.mjs
+          node scripts/test-admin-operations-browser.mjs
