@@ -26,3 +26,68 @@ test("legacy data is never imported without explicit invocation and existing acc
     assert.equal(legacyProgressNeedsImport(),true, "another account is not assumed to own the old data");
   } finally { if(original) Object.defineProperty(globalThis,"localStorage",original); else delete globalThis.localStorage; }
 });
+
+test("quota-failed XP remains with its owner across accounts, guest and later recovery", async () => {
+  const xp = await import("../src/utils/xp.js?account-quota-regression");
+  const data = new Map([["cybertrace_xp", "999"]]);
+  let quota = false;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => { if (quota) throw new Error("Quota"); data.set(key, String(value)); },
+  } });
+  try {
+    for (const [uid, value] of [["A", 140], ["B", 10], [null, 5]]) {
+      setProgressOwner(uid);
+      localStorage.setItem(progressKey("cybertrace_xp"), value);
+    }
+    setProgressOwner("A"); quota = true;
+    assert.equal(xp.addXP(70).newXP, 210);
+    assert.equal(data.get(progressKey("cybertrace_xp")), "140");
+    setProgressOwner("B");
+    assert.equal(xp.getXP(), 10);
+    assert.equal(xp.addXP(20).newXP, 30);
+    setProgressOwner(null);
+    assert.equal(xp.getXP(), 5);
+    setProgressOwner("A");
+    assert.equal(xp.getXP(), 210, "returning to A retains its unsaved award");
+    quota = false;
+    assert.equal(xp.addXP(10).newXP, 220);
+    assert.equal(xp.getXP(), 220);
+    assert.equal(data.get(progressKey("cybertrace_xp")), "220");
+    setProgressOwner("B");
+    assert.equal(xp.getXP(), 30, "saving A cannot discard B's unsaved award");
+    assert.equal(xp.addXP(0).newXP, 30);
+    assert.equal(data.get(progressKey("cybertrace_xp")), "30");
+    setProgressOwner(null);
+    assert.equal(xp.getXP(), 5);
+    assert.equal(data.get("cybertrace_xp"), "999", "legacy XP stays intact");
+  } finally {
+    setProgressOwner(null);
+    if (original) Object.defineProperty(globalThis, "localStorage", original); else delete globalThis.localStorage;
+  }
+});
+
+test("XP read failures use only that owner's remembered balance", async () => {
+  const xp = await import("../src/utils/xp.js?account-read-regression");
+  const data = new Map();
+  let unreadable = false;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: key => { if (unreadable) throw new Error("Storage unavailable"); return data.get(key) ?? null; },
+    setItem: (key, value) => data.set(key, String(value)),
+  } });
+  try {
+    for (const [uid, value] of [["A", 140], ["B", 10], [null, 5]]) {
+      setProgressOwner(uid);
+      localStorage.setItem(progressKey("cybertrace_xp"), value);
+      assert.equal(xp.getXP(), value);
+    }
+    unreadable = true;
+    for (const [uid, value] of [["A", 140], ["B", 10], [null, 5], ["new-account", 0], ["A", 140]]) {
+      setProgressOwner(uid);
+      assert.equal(xp.getXP(), value);
+    }
+  } finally {
+    setProgressOwner(null);
+    if (original) Object.defineProperty(globalThis, "localStorage", original); else delete globalThis.localStorage;
+  }
+});

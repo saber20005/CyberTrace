@@ -1,17 +1,22 @@
 import { useState } from "react";
-import { getCaseResults } from "../utils/caseProgress";
-import { buildCaseGroupRecords, validLearnerName, DRAFT_NOTICE } from "../utils/certificateDrafts";
+import { getCaseResults, getCompletedCaseIds } from "../utils/caseProgress";
+import { buildCaseDrafts, buildCaseGroupRecords, validLearnerName, DRAFT_NOTICE } from "../utils/certificateDrafts";
 import { buildCertificateTrainingCurriculum } from "../data/certificationCurriculum";
+import { getCaseDetails } from "../data/caseCatalog";
 import logo from "../assets/logo.svg";
 import "./Certificates.css";
 
 export default function Certificates({ embedded = false, cases, onHome, onLibrary, onPro, onJointPreview }) {
   const [name, setName] = useState("");
   const [selectedId, setSelectedId] = useState("");
-  const groups = buildCaseGroupRecords(cases, getCaseResults());
+  const results = getCaseResults();
+  const groups = buildCaseGroupRecords(cases, results);
+  const recorded = new Map(buildCaseDrafts(cases, results).map(item => [item.id, item]));
+  const historical = new Set(getCompletedCaseIds());
   const completedGroups = groups.filter(group => group.complete);
   const curriculum = buildCertificateTrainingCurriculum(cases);
   const selected = groups.find(group => group.id === selectedId);
+  const selectedCases = selected ? cases.filter(item => getCaseDetails(item).category === selected.id) : [];
   const chosen = selected?.complete ? selected : null;
   const ready = Boolean(chosen && validLearnerName(name));
   const date = chosen ? new Intl.DateTimeFormat("ar", { dateStyle: "long" }).format(new Date(chosen.at)) : "";
@@ -37,7 +42,7 @@ export default function Certificates({ embedded = false, cases, onHome, onLibrar
         <p>هذه ثماني مجموعات من التحقيقات التدريبية الموجودة فعليًا. فتح الحالات وتسجيل نقاطها داخل المتصفح للتعلم فقط؛ إصدار شهادة موثّقة يتطلب تقييمًا مستقلًا على الخادم، وربط هوية صحيحًا، وسجل إصدار قابلًا للتحقق والإلغاء.</p>
         <div className="ct-cert-curriculum-grid">
           {curriculum.map(item => <details key={item.id} className="ct-cert-curriculum-item">
-            <summary><strong>{item.title}</strong><span>{item.count} تحقيقات تدريبية</span></summary>
+            <summary><strong>{item.title}</strong><span>{groups.find(group => group.id === item.id)?.completedCases ?? 0} من {item.count} تحقيقات مكتملة بنتائج</span></summary>
             <div className="ct-cert-curriculum-body">
               <p><strong>المهارة المطلوبة:</strong> {item.goals.outcome}</p>
               <p><strong>التطبيق العملي:</strong> {item.goals.practice}</p>
@@ -57,13 +62,13 @@ export default function Certificates({ embedded = false, cases, onHome, onLibrar
       <div className="ct-cert-layout">
         <section className="ct-cert-controls ct-cert-screen" aria-label="خيارات الإفادة">
           <h2>إفادات المجموعات</h2>
-          <p>المجموعات المكتملة بنتائج مسجلة: <strong>{completedGroups.length} / {groups.length}</strong></p>
+          <p>المجموعات المكتملة بنتائج مسجلة: <strong>{completedGroups.length} من {groups.length}</strong></p>
           <label>اختر المجموعة
             <select value={selectedId} onChange={event => setSelectedId(event.target.value)}
               aria-describedby="ct-cert-group-status">
               <option value="">— اختر المجموعة —</option>
               {groups.map(item => <option key={item.id} value={item.id}>
-                {item.title} — {item.completedCases} / {item.caseCount} تحقيقات
+                {item.title} — {item.completedCases} من {item.caseCount}
               </option>)}
             </select>
           </label>
@@ -72,6 +77,20 @@ export default function Certificates({ embedded = false, cases, onHome, onLibrar
               : selected.complete ? "المجموعة مكتملة بنتائج مسجلة من المتصفح؛ أدخل اسمك لمعاينة الإفادة غير الموثّقة."
                 : `المجموعة غير مكتملة: ${selected.completedCases} من ${selected.caseCount} تحقيقات. أكمل البقية لتفعيل الطباعة.`}
           </p>
+          {selected && <section className="ct-cert-case-progress" aria-label={"نتائج مجموعة " + selected.title}>
+            <h3>نتائج تحقيقات المجموعة</h3>
+            <p className="ct-cert-small">يُحتسب كل تحقيق مرة واحدة. إعادة التحقيق تحسّن نتيجته؛ إكمال المجموعة يتطلب إنهاء كل التحقيقات المدرجة.</p>
+            <ul>{selectedCases.map(item => {
+              const result = recorded.get(item.id);
+              return <li key={item.id} data-certificate-case={item.id}>
+                <strong><bdi dir="ltr">{item.id}</bdi> — {getCaseDetails(item).title}</strong>
+                <span>{result ? <>نتيجة مسجّلة: <bdi dir="ltr">{result.score} / 70</bdi></>
+                  : historical.has(item.id) ? "إنجاز سابق دون نتيجة تفصيلية؛ أعد التحقيق لتسجيلها."
+                    : "لم تُسجّل نتيجة لهذا التحقيق بعد."}</span>
+              </li>;
+            })}</ul>
+            {!selected.complete && <button type="button" onClick={onLibrary}>فتح مكتبة التحقيقات لإكمال الباقي ←</button>}
+          </section>}
           <label>الاسم للطباعة فقط
             <input type="text" autoComplete="name" maxLength={70} value={name} onChange={event => setName(event.target.value)} placeholder="اسم المتدرّب" />
           </label>

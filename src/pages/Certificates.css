@@ -85,11 +85,18 @@
 }
 @page{size:A4 landscape;margin:12mm}
 @media print{
-  html,body,#root{margin:0!important;padding:0!important;background:white!important;color:#27211f!important}
+  html,body,#root{margin:0!important;padding:0!important;min-height:0!important;background:white!important;color:#27211f!important}
   .ct-certificate-page{background:white!important;color:#27211f!important;min-height:0!important}
   .ct-cert-nav,.ct-cert-screen,.ct-cert-intro,.ct-cert-controls{display:none!important}
   .ct-cert-main,.ct-cert-layout,.ct-cert-display{padding:0!important;margin:0!important;max-width:none!important;display:block!important;width:100%!important}
-  .ct-cert-paper{box-shadow:none!important;min-height:170mm!important;border-width:2px!important;outline-width:3px!important;background:#faf6ef!important;color:#27211f!important;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .ct-cert-paper{box-shadow:none!important;min-height:170mm!important;padding:6mm 8mm!important;gap:3mm!important;border-width:2px!important;outline-width:3px!important;background:#faf6ef!important;color:#27211f!important;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .ct-cert-paper-body{gap:1.5mm;padding-top:1mm}
+  .ct-cert-paper-heading{padding-bottom:3mm}
+  .ct-cert-emblem{width:14mm;height:14mm}
+  .ct-cert-emblem img{width:10mm;height:10mm}
+  .ct-cert-paper h2{font-size:24px}
+  .ct-cert-name{font-size:26px}
+  .ct-cert-paper h3{font-size:23px}
   .ct-cert-facts{grid-template-columns:repeat(3,minmax(0,1fr))!important}
   .ct-cert-facts>div+div{border-top:0!important;border-inline-start:1px solid #d8c0a1!important}
   .ct-cert-series{display:block!important}
@@ -122,3 +129,10 @@
 .ct-cert-curriculum-note{border-top: 1px solid var(--ct-border);padding-top: 12px;}
 @media(max-width:680px){.ct-cert-curriculum-grid{grid-template-columns: 1fr;}.ct-cert-curriculum{padding: 13px;}.ct-cert-curriculum-item summary{flex-wrap: wrap;}}
 @media print{.ct-cert-curriculum{display: none!important;}}
+.ct-cert-case-progress { margin-block:1rem;padding-block:1rem;border-block:1px solid var(--ct-border); }
+.ct-cert-case-progress h3 { margin:0;font-size:1rem; }
+.ct-cert-case-progress ul { display:grid;gap:.875rem;list-style:none;padding:0;margin:1rem 0; }
+.ct-cert-case-progress li { display:grid;gap:.25rem;line-height:1.9; }
+.ct-cert-case-progress li strong { font-size:.875rem; }
+.ct-cert-case-progress li span { color:var(--ct-muted);font-size:.8125rem; }
+.ct-cert-case-progress button { width:100%;padding:.625rem .75rem;border:1px solid var(--ct-border-strong);border-radius:var(--ct-radius-sm);background:var(--ct-bg-elevated);color:var(--ct-fg);font:inherit;cursor:pointer; }
