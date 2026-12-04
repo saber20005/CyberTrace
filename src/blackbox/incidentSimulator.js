@@ -17,7 +17,7 @@ export function incidentCommand(state,input){
  if(state.recovered)return {...state,message:'انتهت المحاكاة. افحص السجل أو أعد البدء.'};
  if(state.minute>=30)return {...state,message:'انتهت نافذة الاستجابة (30 دقيقة). أعد البدء.'};
  if(!COMMANDS.some(([cmd])=>cmd===command))return {...state,message:'أمر غير مدعوم. استخدم الأوامر المحددة للمحاكاة.'};
- let next={...state},message='';
+ const next={...state};let message;
  switch(command){
  case 'capture ws-17':
   if(state.evidenceLost||state.captured)return {...state,message:state.evidenceLost?'فُقدت الأدلة المتطايرة بعد إعادة التشغيل.':'الأدلة محفوظة بالفعل.'};
