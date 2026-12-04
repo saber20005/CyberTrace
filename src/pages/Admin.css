@@ -6,3 +6,5 @@
 .admin-page .admin-grid article { border-color: var(--ct-border); background: var(--ct-surface); box-shadow: var(--ct-shadow); }
 .admin-page .admin-header button { min-height: 45px; }
 @media(max-width:650px) { .admin-page .admin-grid { grid-template-columns: minmax(0,1fr); }.admin-page .admin-panel { margin-top: 25px; } }
+
+.admin-tabs{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}.admin-tabs button,.admin-refresh,.admin-panel select{min-height:44px;padding:8px 14px;border:1px solid var(--ct-border);border-radius:9px;color:var(--ct-fg);background:var(--ct-surface);font:inherit}.admin-tabs button[aria-current]{border-color:var(--ct-gold);color:var(--ct-gold)}.admin-refresh:disabled{opacity:.6}.admin-grid strong{font-size:1.6rem}.admin-grid article{min-width:0;overflow-wrap:anywhere}
