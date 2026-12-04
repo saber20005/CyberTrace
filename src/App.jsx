@@ -40,6 +40,7 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 import { observeAuthStartup } from "./utils/authStartup.js";
 import { startCloudSync, enableCloudSync, cloudSyncEnabled } from "./utils/cloudProgress";
 import { nextSyncVerified, showSyncPrompt } from "./utils/cloudSyncPresentation.js";
+import { subscribeProgressRefresh } from "./utils/progressRefresh.js";
 import { useBlackBox } from "./blackbox/useBlackBox";
 
 // Keep one component type for the life of an attempt. A cold fallback may
@@ -108,8 +109,7 @@ function App() {
       setProgressVersion(n => n + 1);
       setLegacyNotice(legacyProgressNeedsImport());
     };
-    window.addEventListener("cybertrace-progress-synced", refresh);
-    return () => window.removeEventListener("cybertrace-progress-synced", refresh);
+    return subscribeProgressRefresh(window, refresh);
   }, []);
 
   useEffect(() => {
