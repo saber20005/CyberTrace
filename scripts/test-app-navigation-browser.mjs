@@ -55,6 +55,57 @@ try {
   await server.listen();
   const origin = "http://127.0.0.1:" + server.httpServer.address().port;
   browser = await chromium.launch({ executablePath: process.env.CYBERTRACE_CHROMIUM_PATH || undefined, headless: true, args: ["--no-sandbox"] });
+  // Exercise the real App startup screen with a deterministic local Auth boundary.
+  for (const width of widths.filter(value => value === 390 || value === 1440)) {
+    const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    const errors = [], unexpected = [];
+    await context.route("**/*", route => {
+      const request = route.request();
+      if (new URL(request.url()).origin !== origin || !["GET", "HEAD"].includes(request.method())) {
+        unexpected.push(request.method() + " " + request.url());
+        return route.abort("blockedbyclient");
+      }
+      return route.continue();
+    });
+    await context.addInitScript(() => {
+      if (sessionStorage.getItem("ct-test-auth-startup") === null) sessionStorage.setItem("ct-test-auth-startup", "pending");
+      localStorage.setItem("cybertrace_completed_cases:v2:startup-owner", JSON.stringify(["INC-0417"]));
+    });
+    const page = await context.newPage();
+    activePage = page;
+    page.setDefaultTimeout(18000);
+    page.on("pageerror", error => errors.push(error.message));
+    const recovery = page.getByRole("button", { name: "إعادة المحاولة", exact: true });
+    const entry = origin + "/tests/fixtures/page-presentation.html?view=library";
+    try {
+      await page.goto(entry, { waitUntil: "domcontentloaded" });
+      await page.getByText("جارٍ التحقق من حساب التدريب...", { exact: true }).waitFor();
+      assert.equal(await recovery.isVisible(), false, "normal initial state has no artificial recovery delay");
+      assert.equal(await page.locator(".ct-site-shell").count(), 0);
+      await recovery.waitFor({ state: "visible", timeout: 15000 });
+      assert.match(await page.locator(".ct-loading__detail").innerText(), /وقتًا أطول/);
+      assert.equal(await page.locator(".ct-site-shell").count(), 0, "timeout must not unlock any private or guest progress");
+      assert.equal(await page.locator(".ct-loading__bar").count(), 0, "stalled animation stops");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      await page.evaluate(() => window.__pagePresentation.setUser("startup-owner"));
+      await waitForView(page, "library", "#library-title");
+      assert.equal(await recovery.count(), 0, "late successful Auth recovers without reload");
+      assert.equal(await page.evaluate(async () => (await import("/src/utils/progressScope.js")).progressKey("cybertrace_completed_cases")), "cybertrace_completed_cases:v2:startup-owner");
+      await page.evaluate(() => sessionStorage.setItem("ct-test-auth-startup", "error"));
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await recovery.waitFor({ state: "visible" });
+      assert.match(await page.locator(".ct-loading__detail").innerText(), /تعذّر التحقق/);
+      assert.equal(await page.locator(".ct-site-shell").count(), 0);
+      await page.evaluate(() => sessionStorage.setItem("ct-test-auth-startup", "normal"));
+      await Promise.all([page.waitForNavigation({ waitUntil: "domcontentloaded" }), recovery.click()]);
+      await waitForView(page, "library", "#library-title");
+      assert.equal(await page.evaluate(async () => (await import("/src/utils/progressScope.js")).progressKey("cybertrace_completed_cases")), "cybertrace_completed_cases:v2:guest");
+      assert.equal(await page.evaluate(() => localStorage.getItem("cybertrace_completed_cases:v2:startup-owner")), JSON.stringify(["INC-0417"]));
+      assert.deepEqual(errors, []);
+      assert.deepEqual(unexpected, []);
+      console.log("PASS Auth startup recovery " + width + "px: timeout, late account, error, manual retry and owner isolation");
+    } finally { await context.close(); }
+  }
   for (const width of widths) {
     const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: "reduce" });
     const errors = [];
