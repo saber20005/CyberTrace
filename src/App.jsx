@@ -37,6 +37,7 @@ import { trackEvent, trackPageView } from "./utils/analytics";
 import { auth } from "./firebase";
 import { setProgressOwner, legacyProgressNeedsImport, importLegacyProgress } from "./utils/progressScope";
 import { onAuthStateChanged, signOut } from "firebase/auth";
+import { observeAuthStartup } from "./utils/authStartup.js";
 import { startCloudSync, enableCloudSync, cloudSyncEnabled } from "./utils/cloudProgress";
 import { nextSyncVerified, showSyncPrompt } from "./utils/cloudSyncPresentation.js";
 import { subscribeProgressRefresh } from "./utils/progressRefresh.js";
@@ -69,6 +70,7 @@ function App() {
   const [investigationRun, setInvestigationRun] = useState(0);
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
+  const [authStartupIssue, setAuthStartupIssue] = useState(null);
   const [legacyNotice, setLegacyNotice] = useState(false);
   const [syncStatus, setSyncStatus] = useState("");
   const [syncEnabled, setSyncEnabled] = useState(false);
@@ -84,7 +86,10 @@ function App() {
   const partner = getBlackBoxLearningLink();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    return observeAuthStartup({
+      subscribe: (next, error) => onAuthStateChanged(auth, next, error),
+      onProblem: setAuthStartupIssue,
+      onUser: (firebaseUser) => {
       setLibraryBrowse(null);
       setProgressOwner(firebaseUser?.uid ?? null);
       window.dispatchEvent(new Event("cybertrace-progress-synced"));
@@ -93,9 +98,10 @@ function App() {
       setSyncEnabled(Boolean(firebaseUser && cloudSyncEnabled(firebaseUser.uid)));
       setUser(firebaseUser);
       setLegacyNotice(Boolean(firebaseUser && legacyProgressNeedsImport()));
+      setAuthStartupIssue(null);
       setAuthReady(true);
+      },
     });
-    return unsubscribe;
   }, []);
 
   useEffect(() => {
@@ -236,7 +242,17 @@ function App() {
     blackBoxConnected={Boolean(blackBox.status.user)}>{children}</SiteShell>;
 
   // Public server-only certificate lookup never authorizes or issues awards.
-  if (!authReady && view !== "verify-certificate") return <LoadingScreen message="جارٍ التحقق من حساب التدريب..." />;
+  if (!authReady && view !== "verify-certificate") {
+    if (authStartupIssue) {
+      return <LoadingScreen
+        message={authStartupIssue === "timeout"
+          ? "يستغرق التحقق من حساب التدريب وقتًا أطول من المعتاد. تحقق من اتصالك أو أعد المحاولة."
+          : "تعذّر التحقق من حساب التدريب. تحقق من اتصالك وأعد المحاولة."}
+        onRetry={() => window.location.reload()}
+      />;
+    }
+    return <LoadingScreen message="جارٍ التحقق من حساب التدريب..." />;
+  }
 
   // A first-visit introduction only intercepts the plain home entry. Direct links,
   // account recovery, investigations and certificate verification remain untouched.
