@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {planNotebookSync} from "../src/utils/notebookCloudModel.js";
+import {normalizeWorkspaceNotebook} from "../src/utils/workspaceNotes.js";
+import {getWorkspaceCase} from "../src/data/investigationWorkspace.js";
+for (const id of ["INC-0417","INC-1207","INC-1208"]) test("notebook revision and owner-local conflict planning "+id,()=>{
+  const workspace=getWorkspaceCase(id);
+  const empty=normalizeWorkspaceNotebook(null,id);
+  const first={...empty,notes:"local training notes",pinned:[workspace.events[0].id]};
+  const second={...first,notes:"new notes"};
+  const other={...first,notes:"different device"};
+  const row=(notebook,revision=1)=>({schemaVersion:1,revision,notebook});
+  assert.equal(planNotebookSync(empty,null,null,id).action,"empty");
+  assert.deepEqual(planNotebookSync(first,null,null,id),{action:"upload",document:row(first)});
+  assert.deepEqual(planNotebookSync(empty,row(first),null,id),{action:"download",document:row(first)});
+  assert.deepEqual(planNotebookSync(second,row(first),row(first),id),{action:"upload",document:row(second,2)});
+  assert.equal(planNotebookSync(first,row(second,2),row(first),id).action,"download");
+  assert.equal(planNotebookSync(other,row(second,2),row(first),id).action,"conflict");
+  assert.equal(planNotebookSync(other,row(second,2),null,id).action,"conflict");
+  assert.equal(planNotebookSync(second,row(second,2),null,id).action,"unchanged");
+  assert.throws(()=>planNotebookSync(empty,row({...first,notes:"x".repeat(1201)}),null,id));
+});

@@ -68,6 +68,121 @@ service cloud.firestore {
       allow create, update: if owner(uid) && validProgress(request.resource.data);
       allow delete: if false;
     }
+    // Separate self-reported SOC training snapshots; no XP or certificate authority.
+    function validSocResponse(row) {
+      return row is map && row.keys().hasAll(['priorityId','actionId','note'])
+        && row.keys().hasOnly(['priorityId','actionId','note'])
+        && row.priorityId in ['p1','p2','p3','p4']
+        && row.actionId is string && row.actionId.size() > 0 && row.actionId.size() <= 64
+        && row.note is string && row.note.size() <= 350;
+    }
+    function validSocRows(rows, shiftId) {
+      return rows is map && ((shiftId == 'SOC-SHIFT-01' && rows.keys().hasOnly(['SOC-A14', 'SOC-B08', 'SOC-C03', 'SOC-D01']) && (!('SOC-A14' in rows) || validSocResponse(rows['SOC-A14'])) && (!('SOC-B08' in rows) || validSocResponse(rows['SOC-B08'])) && (!('SOC-C03' in rows) || validSocResponse(rows['SOC-C03'])) && (!('SOC-D01' in rows) || validSocResponse(rows['SOC-D01'])))
+        || (shiftId == 'SOC-SHIFT-02' && rows.keys().hasOnly(['SOC-E21', 'SOC-F10', 'SOC-G04', 'SOC-H02']) && (!('SOC-E21' in rows) || validSocResponse(rows['SOC-E21'])) && (!('SOC-F10' in rows) || validSocResponse(rows['SOC-F10'])) && (!('SOC-G04' in rows) || validSocResponse(rows['SOC-G04'])) && (!('SOC-H02' in rows) || validSocResponse(rows['SOC-H02'])))
+        || (shiftId == 'SOC-SHIFT-03' && rows.keys().hasOnly(['SOC-J19', 'SOC-K07', 'SOC-L05', 'SOC-M02']) && (!('SOC-J19' in rows) || validSocResponse(rows['SOC-J19'])) && (!('SOC-K07' in rows) || validSocResponse(rows['SOC-K07'])) && (!('SOC-L05' in rows) || validSocResponse(rows['SOC-L05'])) && (!('SOC-M02' in rows) || validSocResponse(rows['SOC-M02']))));
+    }
+    function validSocDocument(data, shiftId) {
+      return data.keys().hasAll(['schemaVersion','revision','session'])
+        && data.keys().hasOnly(['schemaVersion','revision','session'])
+        && data.schemaVersion == 1 && data.revision is int && data.revision >= 1 && data.revision <= 1000000
+        && data.session is map && data.session.keys().hasAll(['version','responses','correlationId'])
+        && data.session.keys().hasOnly(['version','responses','correlationId'])
+        && data.session.version == 1 && validSocRows(data.session.responses, shiftId)
+        && (data.session.correlationId == null || (data.session.responses.size() == 4
+          && data.session.correlationId is string && data.session.correlationId.size() > 0 && data.session.correlationId.size() <= 64));
+    }
+    match /cybertraceUsers/{uid}/socSessions/{shiftId} {
+      allow get: if owner(uid) && shiftId in ['SOC-SHIFT-01','SOC-SHIFT-02','SOC-SHIFT-03'];
+      allow list, delete: if false;
+      allow create: if owner(uid) && validSocDocument(request.resource.data, shiftId) && request.resource.data.revision == 1;
+      allow update: if owner(uid) && validSocDocument(request.resource.data, shiftId)
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+    function validSocArchive(uid, archiveId, shiftId) {
+      let current = get(/databases/$(database)/documents/cybertraceUsers/$(uid)/socSessions/$(shiftId)).data;
+      let after = getAfter(/databases/$(database)/documents/cybertraceUsers/$(uid)/socSessions/$(shiftId)).data;
+      return validSocDocument(request.resource.data, shiftId)
+        && archiveId == shiftId + '-' + string(current.revision)
+        && request.resource.data == current && after.revision == current.revision + 1;
+    }
+    match /cybertraceUsers/{uid}/socArchives/{archiveId} {
+      allow get: if owner(uid);
+      allow list, update, delete: if false;
+      allow create: if owner(uid) && (
+        (archiveId.matches('SOC-SHIFT-01-[0-9]+') && validSocArchive(uid, archiveId, 'SOC-SHIFT-01'))
+        || (archiveId.matches('SOC-SHIFT-02-[0-9]+') && validSocArchive(uid, archiveId, 'SOC-SHIFT-02'))
+        || (archiveId.matches('SOC-SHIFT-03-[0-9]+') && validSocArchive(uid, archiveId, 'SOC-SHIFT-03')));
+    }
+    function notebookId(caseId) {
+      return caseId in ['INC-0417','INC-1207','INC-1208'];
+    }
+    function validNotebook(data, caseId) {
+      return notebookId(caseId) && data.keys().hasAll(['schemaVersion','revision','notebook'])
+        && data.keys().hasOnly(['schemaVersion','revision','notebook'])
+        && data.schemaVersion == 1 && data.revision is int && data.revision >= 1 && data.revision <= 1000000
+        && data.notebook is map && data.notebook.keys().hasAll(['hypothesis','notes','pinned'])
+        && data.notebook.keys().hasOnly(['hypothesis','notes','pinned'])
+        && data.notebook.hypothesis is string && data.notebook.hypothesis.size() <= 160
+        && data.notebook.notes is string && data.notebook.notes.size() <= 1200
+        && data.notebook.pinned is list && data.notebook.pinned.size() <= 6
+        && (data.notebook.pinned.size() < 1 || (data.notebook.pinned[0] is string && data.notebook.pinned[0].size() <= 64))
+        && (data.notebook.pinned.size() < 2 || (data.notebook.pinned[1] is string && data.notebook.pinned[1].size() <= 64))
+        && (data.notebook.pinned.size() < 3 || (data.notebook.pinned[2] is string && data.notebook.pinned[2].size() <= 64))
+        && (data.notebook.pinned.size() < 4 || (data.notebook.pinned[3] is string && data.notebook.pinned[3].size() <= 64))
+        && (data.notebook.pinned.size() < 5 || (data.notebook.pinned[4] is string && data.notebook.pinned[4].size() <= 64))
+        && (data.notebook.pinned.size() < 6 || (data.notebook.pinned[5] is string && data.notebook.pinned[5].size() <= 64));
+    }
+    match /cybertraceUsers/{uid}/notebooks/{caseId} {
+      allow get: if owner(uid) && notebookId(caseId);
+      allow list, delete: if false;
+      allow create: if owner(uid) && validNotebook(request.resource.data,caseId)
+        && request.resource.data.revision == 1;
+      allow update: if owner(uid) && validNotebook(request.resource.data,caseId)
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+    function pendingIds(ids) {
+      return ids is list && ids.size() <= 12
+        && (ids.size() < 1 || (ids[0] is string && ids[0].size() <= 64))
+        && (ids.size() < 2 || (ids[1] is string && ids[1].size() <= 64))
+        && (ids.size() < 3 || (ids[2] is string && ids[2].size() <= 64))
+        && (ids.size() < 4 || (ids[3] is string && ids[3].size() <= 64))
+        && (ids.size() < 5 || (ids[4] is string && ids[4].size() <= 64))
+        && (ids.size() < 6 || (ids[5] is string && ids[5].size() <= 64))
+        && (ids.size() < 7 || (ids[6] is string && ids[6].size() <= 64))
+        && (ids.size() < 8 || (ids[7] is string && ids[7].size() <= 64))
+        && (ids.size() < 9 || (ids[8] is string && ids[8].size() <= 64))
+        && (ids.size() < 10 || (ids[9] is string && ids[9].size() <= 64))
+        && (ids.size() < 11 || (ids[10] is string && ids[10].size() <= 64))
+        && (ids.size() < 12 || (ids[11] is string && ids[11].size() <= 64));
+    }
+    function validPending(data, caseId) {
+      let p = data.pending;
+      let a = p.attempt;
+      return caseId in caseIds()
+        && data.keys().hasAll(['schemaVersion','revision','pending'])
+        && data.keys().hasOnly(['schemaVersion','revision','pending'])
+        && data.schemaVersion == 1 && data.revision is int && data.revision >= 1 && data.revision <= 1000000
+        && p is map && p.keys().hasAll(['schemaVersion','caseId','signature','completionStamp','updatedAt','attempt'])
+        && p.keys().hasOnly(['schemaVersion','caseId','signature','completionStamp','updatedAt','attempt'])
+        && p.schemaVersion == 1 && p.caseId == caseId
+        && p.signature is string && p.signature.size() <= 16
+        && (p.completionStamp == null || (p.completionStamp is string && p.completionStamp.size() <= 80))
+        && p.updatedAt is int && p.updatedAt > 0
+        && a is map && a.keys().hasAll(['step','selectedEvidenceId','evidenceChecked','selectedDecisionId','wrongEvidenceIds','evidenceOrder','decisionOrder'])
+        && a.keys().hasOnly(['step','selectedEvidenceId','evidenceChecked','selectedDecisionId','wrongEvidenceIds','evidenceOrder','decisionOrder'])
+        && a.step is int && a.step in [0,1,2] && a.evidenceChecked is bool
+        && (a.selectedEvidenceId == null || (a.selectedEvidenceId is string && a.selectedEvidenceId.size() <= 64))
+        && (a.selectedDecisionId == null || (a.selectedDecisionId is string && a.selectedDecisionId.size() <= 64))
+        && pendingIds(a.wrongEvidenceIds) && pendingIds(a.evidenceOrder) && pendingIds(a.decisionOrder);
+    }
+    match /cybertraceUsers/{uid}/pendingAttempts/{caseId} {
+      allow get: if owner(uid) && caseId in caseIds();
+      allow list, delete: if false;
+      allow create: if owner(uid) && validPending(request.resource.data,caseId)
+        && request.resource.data.revision == 1;
+      allow update: if owner(uid) && validPending(request.resource.data,caseId)
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
     // Other collections stay denied in this standalone reference, but do not
     // replace real production rules if your project has existing collections.
     match /{document=**} { allow read, write: if false; }

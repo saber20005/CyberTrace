@@ -65,6 +65,18 @@ export function validatePendingAttempt(value, caseData) {
   };
 }
 
+// Validate cloud drafts with the same scenario signature, age and completion
+// boundary used by the existing local store. Never hydrate a completed attempt.
+export function readPendingEnvelope(saved, caseData, completionStamp, now = Date.now()) {
+  if (!object(saved) || saved.schemaVersion !== VERSION || saved.caseId !== caseData.id ||
+      saved.signature !== signature(caseData) || saved.completionStamp !== completionStamp ||
+      !Number.isSafeInteger(saved.updatedAt) || now - saved.updatedAt > MAX_AGE ||
+      saved.updatedAt > now + 5 * 60 * 1000) return null;
+  const attempt = validatePendingAttempt(saved.attempt, caseData);
+  return attempt ? { schemaVersion: VERSION, caseId: caseData.id,
+    signature: saved.signature, completionStamp, updatedAt: saved.updatedAt, attempt } : null;
+}
+
 function browserStorage() {
   try { return globalThis.localStorage ?? null; } catch { return null; }
 }

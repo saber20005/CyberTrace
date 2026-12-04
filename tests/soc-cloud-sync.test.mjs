@@ -1,0 +1,23 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {SOC_SHIFTS} from "../src/data/socShiftCatalog.js";
+import {commitSocAlert} from "../src/utils/socShiftSession.js";
+import {planSocSync} from "../src/utils/socCloudModel.js";
+const empty={version:1,responses:{},correlationId:null};
+const saved=(session,revision=1)=>({schemaVersion:1,revision,session});
+for(const shift of SOC_SHIFTS) test("SOC sync preserves independent attempts: "+shift.id,()=>{
+  const a=shift.alerts[0],b=shift.alerts[1],c=shift.alerts[2];
+  const first=commitSocAlert(empty,a.id,"p1",a.actions[0].id,"first",shift.id);
+  const next=commitSocAlert(first,b.id,"p2",b.actions[0].id,"next",shift.id);
+  const other=commitSocAlert(first,c.id,"p3",c.actions[0].id,"other",shift.id);
+  assert.deepEqual(planSocSync(first,null,null,shift.id),{action:"upload",document:saved(first)});
+  assert.deepEqual(planSocSync(empty,saved(first),null,shift.id),{action:"download",document:saved(first)});
+  assert.equal(planSocSync(first,saved(first),null,shift.id).action,"unchanged");
+  assert.deepEqual(planSocSync(next,saved(first),saved(first),shift.id),{action:"upload",document:saved(next,2)});
+  assert.deepEqual(planSocSync(first,saved(next,2),saved(first),shift.id),{action:"download",document:saved(next,2)});
+  assert.equal(planSocSync(other,saved(next,2),saved(first),shift.id).action,"conflict");
+  assert.equal(planSocSync(other,saved(next,2),null,shift.id).action,"conflict");
+  assert.equal(planSocSync(empty,saved(next,2),saved(next,2),shift.id).action,"upload");
+  assert.equal(planSocSync(next,null,saved(first),shift.id).action,"conflict");
+  assert.throws(()=>planSocSync(first,{...saved(first),revision:0},null,shift.id));
+});
