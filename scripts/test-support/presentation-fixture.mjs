@@ -5,7 +5,7 @@ const auth={currentUser:null};const listeners=new Set();const calls=[];
 export const presentationCalls=()=>calls.slice();
 export const presentationUser=user=>{auth.currentUser=user;for(const fn of listeners)fn(user);};
 export const getAuth=()=>auth;
-export function onAuthStateChanged(_auth,callback){listeners.add(callback);let active=true;queueMicrotask(()=>{if(active)callback(auth.currentUser);});return()=>{active=false;listeners.delete(callback);};}
+export function onAuthStateChanged(_auth,callback,onError){listeners.add(callback);let active=true;queueMicrotask(()=>{if(!active)return;const mode=sessionStorage.getItem('ct-test-auth-startup');if(mode==='pending')return;if(mode==='error'){onError?.(new Error('Synthetic Auth startup failure'));return;}callback(auth.currentUser);});return()=>{active=false;listeners.delete(callback);};}
 export async function signOut(){presentationUser(null);}
 const denied=async()=>{calls.push('authentication');throw Object.assign(new Error('Authentication disabled in local presentation fixture'),{code:'fixture/disabled'});};
 export const createUserWithEmailAndPassword=denied,signInWithEmailAndPassword=denied,sendPasswordResetEmail=denied,updateProfile=denied,signInWithPopup=denied,getIdToken=denied;

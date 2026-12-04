@@ -1,4 +1,5 @@
 import { progressKey } from "./progressScope.js";
+import { addXP } from "./xp.js";
 const SEEN_KEY = "cybertrace_seen_cases";
 const COMPLETED_KEY = "cybertrace_completed_cases";
 const RESULTS_KEY = "cybertrace_case_results";
@@ -94,7 +95,7 @@ export function markCaseSeen(id) {
 }
 
 // Called once by the explicit completion handler, never by a render/effect.
-export function recordCaseResult(id, score) {
+function saveCaseResult(id, score) {
   if (!validId(id) || typeof score !== "number" || !Number.isFinite(score)) return null;
   const results = getCaseResults();
   const previous = results[id];
@@ -107,8 +108,25 @@ export function recordCaseResult(id, score) {
   };
   writeJSON(RESULTS_KEY, { ...results, [id]: result });
   markCaseSeen(id);
+  return { result, previousBest: previous?.bestScore ?? 0 };
+}
+
+export function recordCaseResult(id, score) {
+  const saved = saveCaseResult(id, score);
+  if (!saved) return null;
   if (typeof window !== "undefined") window.dispatchEvent(new Event("cybertrace-progress-changed"));
-  return result;
+  return saved.result;
+}
+
+// Award only the improvement, using the latest owner-scoped stored best score.
+// Save the result first and emit one notification after both local writes so
+// cloud sync sees the coherent snapshot. Retain the existing legacy XP balance.
+export function completeCaseWithXP(id, score) {
+  const saved = saveCaseResult(id, score);
+  if (!saved) return null;
+  const improvement = Math.max(0, saved.result.bestScore - Math.round(saved.previousBest));
+  const award = addXP(improvement);
+  return { result: saved.result, award: { ...award, earnedXP: award.newXP - award.previousXP } };
 }
 
 // Prefer unfinished cases in the current rotation; a completed rotation starts
