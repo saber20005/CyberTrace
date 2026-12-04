@@ -45,6 +45,7 @@ export function startCloudSync(uid, onStatus) {
       await runTransaction(db, async tx => {
         if (!active || !owner()) throw new Error("تغيّر الحساب أثناء المزامنة.");
         const snap = await tx.get(ref);
+        if (!active || !owner()) throw new Error("تغيّر الحساب أثناء المزامنة.");
         const latestLocal = localSnapshot();
         const remote = snap.exists() ? snap.data() : null;
         const merged = mergeCloudProgress(remote ?? {}, latestLocal);

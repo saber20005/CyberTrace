@@ -70,7 +70,7 @@ test("group folios require every investigation in an existing topic category", (
 
 test("the CyberTrace UI prints only complete topic groups, not individual cases", async () => {
   const page = await readFile(new URL("../src/pages/Certificates.jsx", import.meta.url), "utf8");
-  assert(page.includes("buildCaseGroupRecords(cases, getCaseResults())"));
+  assert(page.includes("buildCaseGroupRecords(cases, results)"));
   assert(page.includes("const chosen = selected?.complete ? selected : null"));
   assert(page.includes("chosen.caseCount * 70"));
   assert(page.includes("المجموعة غير مكتملة"));

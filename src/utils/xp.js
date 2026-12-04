@@ -17,12 +17,16 @@ export const LEVELS = [
 
 export function getXP() {
   const key = progressKey(STORAGE_KEY);
-  if (pendingWrites.has(key)) return sessionXP.get(key) ?? 0;
   try {
     const raw = localStorage.getItem(key);
     const value = raw === null ? 0 : Number(raw);
-    const xp = Number.isSafeInteger(value) && value >= 0 ? value : 0;
+    const stored = Number.isSafeInteger(value) && value >= 0 ? value : 0;
+    // A successful cloud merge may persist a newer balance after an earlier
+    // quota failure. Keep unsaved awards, while accepting that owner's higher
+    // persisted value before calculating the next award.
+    const xp = pendingWrites.has(key) ? Math.max(sessionXP.get(key) ?? 0, stored) : stored;
     sessionXP.set(key, xp);
+    if (pendingWrites.has(key) && stored >= xp) pendingWrites.delete(key);
     return xp;
   } catch {
     // Keep the current owner session usable when browser storage is unavailable.
