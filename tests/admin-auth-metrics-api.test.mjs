@@ -20,3 +20,33 @@ test('missing WIF setup fails closed even when enabled',async()=>{
  const handler=makeAuthMetricsHandler({env:{VERCEL_ENV:'production',ADMIN_AUTH_METRICS_ENABLED:'true'},verify:async()=>({uid:'admin',admin:true})});
  const res=mock();await handler({method:'GET',headers:auth},res);assert.equal(res.code,503);assert.equal(res.body.metrics,null);
 });
+
+test('catalog and account aggregates require a current admin before and after scan, including cache reads',async()=>{
+ const {Buffer}=await import('node:buffer');
+ const uid='manager-fixture',authTime=2000000000;
+ const token='a.'+Buffer.from(JSON.stringify({auth_time:authTime})).toString('base64url')+'.c';
+ const headers={authorization:'Bearer '+token,'x-vercel-oidc-token':'fixture-only'};
+ const env={VERCEL_ENV:'production',ADMIN_AUTH_METRICS_ENABLED:'true',ADMIN_METRICS_WIF_AUDIENCE:'//iam.googleapis.com/projects/123/locations/global/workloadIdentityPools/test-pool/providers/test-provider',ADMIN_METRICS_SERVICE_ACCOUNT:'readonly@cybertrace-48ab0.iam.gserviceaccount.com'};
+ let role=true,disabled=false,validSince='1999999999',scans=0,removeDuringScan=false;
+ const fetcher=async url=>{
+  let data;
+  if(url==='https://sts.googleapis.com/v1/token')data={access_token:'fixture-sts'};
+  else if(url.startsWith('https://iamcredentials.googleapis.com/'))data={accessToken:'fixture-access'};
+  else if(url.includes('accounts:lookup'))data={users:[{localId:uid,disabled,validSince,customAttributes:JSON.stringify({admin:role})}]};
+  else if(url.includes('accounts:batchGet')){scans++;data={users:[{localId:'private-fixture-user',createdAt:'1700000000000',providerUserInfo:[]}]};if(removeDuringScan)role=false;}
+  else throw Error('unexpected URL');
+  return {ok:true,json:async()=>data};
+ };
+ const create=()=>makeAuthMetricsHandler({env,fetcher,verify:async()=>({uid,admin:true})});
+ const handler=create();
+ const call=async h=>{const res=mock();await h({method:'GET',headers},res);return res;};
+ let result=await call(handler);assert.equal(result.code,200);assert.equal(result.body.metrics.totalAccounts,1);assert.equal(result.body.metrics.loginEventsToday,null);
+ assert.equal(result.body.catalog.source,'published-case-catalog');
+ assert.equal(result.body.catalog.categories.reduce((sum,row)=>sum+row.count,0),result.body.catalog.cases);
+ assert(!JSON.stringify(result.body).includes('private-fixture-user'));
+ assert.equal((await call(handler)).code,200);assert.equal(scans,1);
+ role=false;assert.equal((await call(handler)).code,403);assert.equal(scans,1);
+ role=true;disabled=true;assert.equal((await call(handler)).code,403);
+ disabled=false;validSince=String(authTime);assert.equal((await call(handler)).code,403);
+ validSince='1999999999';removeDuringScan=true;result=await call(create());assert.equal(result.code,403);assert.equal(Object.hasOwn(result.body,'catalog'),false);
+});
