@@ -1,7 +1,10 @@
 import { verifyAdminToken } from "../_lib/firebaseToken.mjs";
 
 export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  res.setHeader("Vercel-CDN-Cache-Control", "no-store");
+  res.setHeader("CDN-Cache-Control", "no-store");
+  res.setHeader("Vary", "Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");

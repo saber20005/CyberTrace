@@ -2,7 +2,7 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, getDocs, collection, setDoc, deleteDoc } from "firebase/firestore";
+import { doc, getDoc, getDocs, collection, setDoc, deleteDoc, writeBatch } from "firebase/firestore";
 import { mergeCloudProgress } from "../src/utils/cloudProgressModel.js";
 
 let env;
@@ -120,4 +120,83 @@ test("security boundary: CyberTrace undeclared documents are default-denied",asy
   ]){
     await assertFails(setDoc(doc(owner,path),attempt));
   }
+});
+
+test("SOC snapshots are owner-only and revision checked, independent from XP", async () => {
+  const uid="soc-owner", first=env.authenticatedContext(uid).firestore(), second=env.authenticatedContext(uid).firestore();
+  const stranger=env.authenticatedContext("soc-other").firestore(), guest=env.unauthenticatedContext().firestore();
+  const soc=(db,id="SOC-SHIFT-01")=>doc(db,"cybertraceUsers",uid,"socSessions",id);
+  const session={version:1,responses:{"SOC-A14":{priorityId:"p1",actionId:"test-action",note:"training only"}},correlationId:null};
+  const row={schemaVersion:1,revision:1,session};
+  await assertSucceeds(setDoc(soc(first),row));
+  assert.deepEqual((await assertSucceeds(getDoc(soc(second)))).data(),row);
+  await assertFails(getDoc(soc(stranger)));
+  await assertFails(setDoc(soc(stranger),{...row,revision:2}));
+  await assertFails(getDoc(soc(guest)));
+  await assertFails(setDoc(soc(guest),{...row,revision:2}));
+  await assertFails(getDocs(collection(first,"cybertraceUsers",uid,"socSessions")));
+  await assertFails(deleteDoc(soc(first)));
+  await assertFails(setDoc(soc(first),row));
+  await assertFails(setDoc(soc(first),{...row,revision:3}));
+  await assertFails(setDoc(soc(first),{...row,revision:2,xp:70}));
+  await assertFails(setDoc(soc(first),{...row,revision:2,session:{...session,correlationId:"premature"}}));
+  await assertFails(setDoc(soc(first,"SOC-SHIFT-02"),row));
+  await assertFails(setDoc(soc(first,"SOC-SHIFT-99"),row));
+  await assertFails(setDoc(soc(first),{...row,revision:2,session:{...session,responses:{"SOC-A14":{priorityId:"p9",actionId:"test",note:""}}}}));
+  await assertFails(setDoc(soc(first),{...row,revision:2,session:{...session,responses:{"SOC-A14":{priorityId:"p1",actionId:"test",note:"x".repeat(351)}}}}));
+  await assertSucceeds(setDoc(soc(second),{...row,revision:2}));
+  assert.equal((await assertSucceeds(getDoc(soc(first)))).data().revision,2);
+  assert.equal((await assertSucceeds(getDoc(ref(first,uid)))).exists(),false);
+});
+
+test("SOC archive is immutable and only created with the replaced revision",async()=>{
+ const uid="soc-archive-owner",db=env.authenticatedContext(uid).firestore();
+ const current=doc(db,"cybertraceUsers",uid,"socSessions","SOC-SHIFT-01");
+ const archive=doc(db,"cybertraceUsers",uid,"socArchives","SOC-SHIFT-01-1");
+ const original={schemaVersion:1,revision:1,session:{version:1,responses:{"SOC-A14":{priorityId:"p1",actionId:"test-action",note:"old"}},correlationId:null}};
+ const replacement={...original,revision:2,session:{version:1,responses:{},correlationId:null}};
+ await assertSucceeds(setDoc(current,original));
+ await assertFails(setDoc(archive,original));
+ const batch=writeBatch(db);
+ batch.set(archive,original);batch.set(current,replacement);
+ await assertSucceeds(batch.commit());
+ assert.deepEqual((await assertSucceeds(getDoc(archive))).data(),original);
+ await assertFails(setDoc(archive,original));
+ await assertFails(deleteDoc(archive));
+ const other=env.authenticatedContext("not-archive-owner").firestore();
+ await assertFails(getDoc(doc(other,archive.path)));
+});
+test("notebooks remain private, bounded and revision checked",async()=>{
+ const uid="notebook-owner",db=env.authenticatedContext(uid).firestore(),other=env.authenticatedContext("notebook-other").firestore();
+ const address="cybertraceUsers/"+uid+"/notebooks/INC-0417",target=doc(db,address);
+ const original={schemaVersion:1,revision:1,notebook:{hypothesis:"لم أحدد بعد",notes:"training only",pinned:[]}};
+ await assertSucceeds(setDoc(target,original));
+ assert.deepEqual((await assertSucceeds(getDoc(target))).data(),original);
+ await assertFails(getDoc(doc(other,address)));
+ await assertFails(setDoc(doc(other,address),{...original,revision:2}));
+ await assertFails(setDoc(target,{...original,revision:2,notebook:{...original.notebook,notes:"x".repeat(1201)}}));
+ await assertFails(setDoc(target,{...original,revision:2,notebook:{...original.notebook,pinned:[1]}}));
+ await assertFails(setDoc(target,{...original,revision:2,xp:70}));
+ await assertFails(setDoc(target,original));
+ await assertSucceeds(setDoc(target,{...original,revision:2}));
+ await assertFails(deleteDoc(target));
+ await assertFails(getDocs(collection(db,"cybertraceUsers",uid,"notebooks")));
+});
+
+test("pending drafts are owner-scoped and cannot contain results, finished steps or unbounded choices",async()=>{
+ const uid="pending-owner",db=env.authenticatedContext(uid).firestore(),other=env.authenticatedContext("pending-other").firestore();
+ const path="cybertraceUsers/"+uid+"/pendingAttempts/INC-0417",target=doc(db,path);
+ const row={schemaVersion:1,revision:1,pending:{schemaVersion:1,caseId:"INC-0417",signature:"abc123",completionStamp:null,updatedAt:1764417600000,attempt:{step:1,selectedEvidenceId:null,evidenceChecked:false,selectedDecisionId:null,wrongEvidenceIds:[],evidenceOrder:["a","b"],decisionOrder:["c","d"]}}};
+ await assertSucceeds(setDoc(target,row));
+ assert.deepEqual((await assertSucceeds(getDoc(target))).data(),row);
+ await assertFails(getDoc(doc(other,path)));
+ await assertFails(setDoc(doc(other,path),{...row,revision:2}));
+ await assertFails(setDoc(target,{...row,revision:2,xp:70}));
+ await assertFails(setDoc(target,{...row,revision:2,pending:{...row.pending,attempt:{...row.pending.attempt,step:3}}}));
+ await assertFails(setDoc(target,{...row,revision:2,pending:{...row.pending,attempt:{...row.pending.attempt,evidenceOrder:Array(13).fill("a")}}}));
+ await assertFails(setDoc(target,{...row,revision:2,pending:{...row.pending,caseId:"INC-0512"}}));
+ await assertFails(setDoc(target,row));
+ await assertSucceeds(setDoc(target,{...row,revision:2}));
+ await assertFails(deleteDoc(target));
+ await assertFails(getDocs(collection(db,"cybertraceUsers",uid,"pendingAttempts")));
 });

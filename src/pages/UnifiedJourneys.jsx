@@ -1,8 +1,11 @@
 import {useEffect} from "react";
 import {SUITE_PATHWAYS,suiteStepURL} from "../data/unifiedPathways.js";
+import {PURPLE_LABS,purpleLabURL,purpleCaseURL} from "../data/purpleTeamLabs.js";
 import {getCaseResults,getCompletedCaseIds} from "../utils/caseProgress.js";
 import {cyberJourneyProgress} from "../utils/suiteJourneyProgress.js";
 import {useBlackBox} from "../blackbox/useBlackBox.js";
+import PurpleTeamChallenges from "../components/PurpleTeamChallenges.jsx";
+import {progressKey} from "../utils/progressScope.js";
 import "./UnifiedJourneys.css";
 
 export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
@@ -23,6 +26,21 @@ export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
    <p>أربع رحلات تجمع التحقيق والتطبيق. راجع الخطوات المسجّلة، ثم تابع الخطوة التالية المقترحة؛ يمكنك فتح أي خطوة دون انتظار ترتيب إلزامي.</p>
    <div className="ct-suite-connection" role="status"><p>{remoteMessage}</p>{!bridge.status.user&&bridge.status.enabled&&<button type="button" onClick={bridge.openLink}>ربط حساب BLACKBOX</button>}{bridge.status.user&&["error","unknown"].includes(sample.remotePhase)&&<button type="button" onClick={bridge.retryPracticalProgress}>إعادة تحميل التقدم</button>}</div>
    <details className="ct-suite-provenance"><summary>مصدر التقدم وحدوده</summary><p>يعرض هذا المركز نتائج التدريب في حساب CyberTrace الحالي ومراحل حساب BLACKBOX الذي اخترت ربطه. يقرأ المركز نسخة تقدم حساب BLACKBOX ويستخدم حالة اكتمال المراحل؛ لا يعرض ملاحظات المختبر أو ينسخها إلى سجل التحقيقات. الإنجاز تدريبي غير موثّق خادميًا، والتحقيق لا يؤكّد تنفيذ المختبر العملي. روابط الخطوات لا تحمل بيانات حسابك أو نقاطه.</p></details>
+  </section>
+  <section className="ct-suite-intro" aria-label="مختبرات Purple Team">
+   <span>BLACKBOX × CYBERTRACE 2.0 · LAB ENGINE</span>
+   <h2>ساحة المختبرات المشتركة</h2>
+   <p>اختر مختبرًا محليًا ثم حقّق في حادثة مرتبطة بالضوابط نفسها. ملفات الحوادث اصطناعية ومستقلة عن تشغيل المختبر.</p>
+   <div className="ct-suite-grid">{PURPLE_LABS.map(lab=><article className="ct-purple-lab-card" key={lab.id} data-purple-lab={lab.id}>
+    <div className="ct-suite-card-body"><small>{lab.id} · {lab.difficulty==="beginner"?"مبتدئ":"متوسط"} · {lab.minutes} دقيقة تقديرية</small>
+     <h3>{lab.title}</h3>
+     <p>{lab.objectives.join(" · ")}</p>
+     <div className="ct-suite-next"><a href={purpleLabURL(lab.id)} target="_blank" rel="noopener noreferrer">افتح المختبر العملي ←</a><a href={"https://www.cybertracelab.dev/training/"+lab.evidence} download={lab.evidence}>تنزيل أدلة الحادثة</a><a href={purpleCaseURL(lab.id)}>ابدأ التحقيق الدفاعي ←</a></div>
+     <PurpleTeamChallenges key={progressKey("purple-challenge:"+lab.id)} labId={lab.id}/>
+     <p className="ct-purple-verified"><a href={purpleLabURL(lab.id)+"&assessment=defensive#purple-verified"} target="_blank" rel="noopener noreferrer">مركز التقييم الخادمي في BLACKBOX ←</a><small>التقييم عند إتاحته يرتبط بحساب BLACKBOX فقط. لا يغيّر نتائج أو XP حساب CyberTrace.</small></p>
+    </div>
+   </article>)}</div>
+   <p>المراجعة محلية وغير موثّقة، ولا تمنح المهمة مكافأة أو شهادة إضافية. نتائج التحقيقات الحالية تبقى كما هي.</p>
   </section>
   <div className="ct-suite-grid">{SUITE_PATHWAYS.map((path,index)=>{
    const summary=cyberJourneyProgress(path,statusOf,bridge.status);

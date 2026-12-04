@@ -14,3 +14,7 @@
 @keyframes ct-radar{to{transform:rotate(360deg)}}
 @keyframes ct-sweep{from{transform:translateX(-110%)}to{transform:translateX(310%)}}
 @media(prefers-reduced-motion:reduce){.ct-loading__sweep,.ct-loading__bar::after{animation:none}.ct-loading__bar::after{width:100%}}
+
+.ct-loading--stalled .ct-loading__sweep{animation:none}
+.ct-loading__retry{font:inherit;color:#e8f1ff;background:#12394c;border:1px solid #63d9f4;border-radius:8px;padding:12px 20px;cursor:pointer;min-height:44px}
+.ct-loading__retry:focus-visible{outline:2px solid #e8f1ff;outline-offset:3px}
