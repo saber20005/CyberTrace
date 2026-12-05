@@ -47,6 +47,25 @@ try{
     if(width===390&&theme==="light"&&["library","settings"].includes(view))await page.screenshot({path:artifacts+'/'+view+'-light-'+width+'.png',fullPage:true});
    }
   }
+  await navigate('soc');
+  const ops=page.locator('.soc-ops');
+  await ops.getByRole('button',{name:'دخول مركز العمليات',exact:true}).click();
+  assert.equal(await ops.getByTestId('ops-arrived').textContent(),'2');
+  assert.equal(await ops.getByRole('button',{name:'تسليم المناوبة',exact:true}).isDisabled(),true);
+  for(const [id,priority,response] of [['OPS-01','عالية','إلغاء الجلسات المشبوهة'],['OPS-03','حرجة','عزل محطة العمل'],['OPS-02','منخفضة','إغلاق كتنبيه مشروع'],['OPS-04','متوسطة','تصعيد لمراجعة الصلاحيات']]){
+    await ops.locator('.soc-alert').filter({hasText:id}).click();
+    await ops.getByRole('checkbox').nth(0).check();
+    await ops.getByRole('checkbox').nth(1).check();
+    await ops.getByRole('button',{name:priority,exact:true}).click();
+    await ops.getByRole('button',{name:response,exact:true}).click();
+  }
+  assert.equal(await ops.getByTestId('ops-arrived').textContent(),'4');
+  await ops.locator('#ops-filter').selectOption('pending');
+  assert.equal(await ops.locator('.soc-alert').count(),0);
+  await ops.getByRole('button',{name:'تسليم المناوبة',exact:true}).click();
+  assert.match(await ops.getByTestId('ops-score').textContent(),/100\/100/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'active SOC workbench fits '+width+'px');
+  await page.screenshot({path:artifacts+'/soc-operations-'+width+'.png',fullPage:true});
   // Exercise each simulator, rather than only checking its unopened card.
   await navigate('pro');
   assert.equal(await page.locator('.suite-elite-disabled').isDisabled(),true);

@@ -43,3 +43,25 @@
   .soc-page .soc-report-actions { display: grid; grid-template-columns: minmax(0,1fr); }
   .soc-page .soc-report-actions :is(button,a) { width: 100%; text-align: center; justify-content: center; }
 }
+
+/* Independent time-stepped SOC operations workbench. */
+.soc-ops{margin-bottom:24px;padding:clamp(12px,2vw,24px);border:1px solid var(--ct-border);border-radius:14px;background:var(--ct-surface);min-width:0;overflow-wrap:anywhere}
+.soc-ops h2,.soc-ops h3{margin-block:8px;color:var(--ct-fg)}
+.soc-ops p,.soc-ops small{color:var(--ct-muted)}
+.soc-ops-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-block:14px}
+.soc-ops-metrics>div{display:grid;gap:6px;min-width:0;padding:10px;border:1px solid var(--ct-border);border-radius:8px;background:var(--ct-surface-deep)}
+.soc-ops-metrics strong{font-size:1.35rem;color:var(--ct-gold)}
+.soc-ops-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:12px}
+.soc-ops-panel{min-width:0;border:1px solid var(--ct-border);border-radius:10px;padding:12px;margin-block:10px}
+.soc-ops-panel select{display:block;width:100%;padding:8px;margin-block:8px;color:var(--ct-fg);background:var(--ct-surface-deep);border:1px solid var(--ct-border);font:inherit;border-radius:6px}
+.soc-ops fieldset{min-width:0;margin-block:12px;border:1px solid var(--ct-border);border-radius:8px;padding:8px}
+.soc-ops legend{max-width:100%;overflow-wrap:anywhere}
+.soc-ops-evidence{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid var(--ct-border);margin-block:6px;border-radius:6px}
+.soc-ops-evidence input{flex:none;width:18px;height:18px}
+.soc-ops-evidence code{min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:.85em}
+.soc-ops-actions{display:flex;flex-wrap:wrap;gap:8px;margin-block:10px}
+.soc-ops-actions button{flex:1 1 125px;min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.soc-ops button:disabled{opacity:.65;cursor:not-allowed}
+.soc-ops-journal{max-height:260px;overflow:auto;padding-inline-start:24px}
+.soc-ops-note{font-size:.875rem}
+@media(max-width:820px){.soc-ops-grid{grid-template-columns:1fr}.soc-ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
