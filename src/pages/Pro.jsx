@@ -88,7 +88,7 @@ export default function Pro({ embedded = false, onHome, onLibrary, onSoc, onVeri
               <span className="suite-pro-plan-label">قيد التطوير</span>
               <span className="suite-pro-plan-marker">FUTURE RELEASE</span>
             </div>
-            <h3>Suite <span>Pro</span></h3><p className="suite-plan-price" id="suite-pro-price" role="status">{priceLabel("pro")}</p>
+            <h3><span>Pro</span></h3><p className="suite-plan-price" id="suite-pro-price" role="status">{priceLabel("pro")}</p>
             <p className="suite-pro-card-intro">ميزات جديدة أكثر عمقًا، وليست إقفالًا لميزات المستخدمين الحاليين.</p>
             <ul className="suite-pro-feature-list suite-pro-planned-features">
               {futureFeatures.map(([title, detail]) => <li key={title}><strong>{title}</strong><small>{detail}</small></li>)}
@@ -101,7 +101,7 @@ export default function Pro({ embedded = false, onHome, onLibrary, onSoc, onVeri
           </article>
           <article className="suite-pro-card suite-pro-elite">
             <div className="suite-pro-card-top"><span className="suite-pro-plan-label">مخطط لها</span><span className="suite-pro-plan-marker">CLOUD · NOT AVAILABLE</span></div>
-            <h3>Suite <span>Elite</span></h3>
+            <h3><span>Elite</span></h3>
             <p className="suite-plan-price" id="suite-elite-price" role="status">{priceLabel("elite")}</p>
             <p className="suite-pro-card-intro">للتدريب الاحترافي والسحابي بعد التحقق من البنية والتكاليف.</p>
             <ul className="suite-pro-feature-list"><li>جميع مزايا Pro المخطط لها</li><li>Cloud AttackBox: بيئة Linux حقيقية مخطط لها</li><li>شبكة تدريب معزولة لكل جلسة (مخطط)</li><li>ساعات سحابية محددة؛ الحصة غير معتمدة</li></ul>
