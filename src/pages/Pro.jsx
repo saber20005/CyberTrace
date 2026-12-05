@@ -1,4 +1,8 @@
 import logo from "../assets/logo.svg";
+import ForensicsSimulator from "../components/ForensicsSimulator";
+import SiemSimulator from "../components/SiemSimulator";
+import IncidentResponseSimulator from "../components/IncidentResponseSimulator";
+import ProTrainingWorkspace from "../components/ProTrainingWorkspace";
 import ProMembershipPanel from "../components/ProMembershipPanel";
 import "./Pro.css";
 
@@ -104,6 +108,10 @@ export default function Pro({ embedded = false, onHome, onLibrary, onSoc, onVeri
       </section>
 
       <ProMembershipPanel />
+      <ProTrainingWorkspace />
+      <IncidentResponseSimulator />
+      <SiemSimulator />
+      <ForensicsSimulator />
 
       <section className="suite-pro-safety">
         <div className="suite-pro-safety-icon" aria-hidden="true">◇</div>

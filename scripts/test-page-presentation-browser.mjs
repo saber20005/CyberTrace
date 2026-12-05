@@ -47,6 +47,40 @@ try{
     if(width===390&&theme==="light"&&["library","settings"].includes(view))await page.screenshot({path:artifacts+'/'+view+'-light-'+width+'.png',fullPage:true});
    }
   }
+  // Exercise each simulator, rather than only checking its unopened card.
+  await navigate('pro');
+  const ir=page.locator('section[aria-labelledby="suite-ir-title"]');
+  await ir.getByRole('button',{name:'تشغيل المحاكاة',exact:true}).click();
+  await ir.locator('#ir-command').fill('inspect alerts');await ir.getByRole('button',{name:'تنفيذ',exact:true}).click();
+  assert.match(await ir.locator('.suite-ir-console').textContent(),/EDR-701/);
+  for(const cmd of ['isolate ws-17','revoke analyst-17','capture ws-17','recover ws-17']){
+    await ir.locator('#ir-command').fill(cmd);await ir.getByRole('button',{name:'تنفيذ',exact:true}).click();
+  }
+  await ir.getByText(/نتيجة تدريبية محلية: 99\/100/).waitFor();
+  const siem=page.locator('section[aria-labelledby="suite-siem-title"]');
+  await siem.getByRole('button',{name:'فتح محطة SIEM',exact:true}).click();
+  await siem.locator('#siem-query').fill('host=ws-17');await siem.getByRole('button',{name:'بحث',exact:true}).click();
+  assert.equal(await siem.locator('.suite-siem-events input').count(),6);
+  for(const id of ['E02','E03','E04','E06','E07','E09'])await siem.locator('.suite-siem-events li').filter({hasText:id}).getByRole('checkbox').check();
+  await siem.getByRole('button',{name:'تقييم الربط',exact:true}).click();
+  await siem.getByText(/نتيجة محلية: 100\/100/).waitFor();
+  const df=page.locator('section[aria-labelledby="forensics-title"]');
+  await df.getByRole('button',{name:'فتح مختبر الأدلة',exact:true}).click();
+  await df.getByRole('button',{name:'محاكاة نسخة عُدّلت أثناء الجمع',exact:true}).click();
+  await df.getByRole('button',{name:'تحقق من سلامة النسخة',exact:true}).click();
+  await df.getByText('عدم تطابق',{exact:true}).waitFor();
+  assert.equal(await df.getByRole('button',{name:'إضافة إلى الخط الزمني',exact:true}).isDisabled(),true);
+  await df.getByRole('button',{name:'استبعاد النسخة وإعادة الجمع',exact:true}).click();
+  for(const id of ['F01','F02','F04','F05','F06']){
+    await df.locator('#forensic-artifact').selectOption(id);
+    await df.getByRole('button',{name:'إنشاء نسخة قراءة فقط',exact:true}).click();
+    await df.getByRole('button',{name:'تحقق من سلامة النسخة',exact:true}).click();
+    await df.getByRole('button',{name:'إضافة إلى الخط الزمني',exact:true}).click();
+  }
+  await df.getByRole('button',{name:'تقييم التحقيق',exact:true}).click();
+  await df.getByText(/نتيجة محلية: 100\/100/).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'opened simulators fit '+width+'px');
+  await page.screenshot({path:artifacts+'/simulators-'+width+'.png',fullPage:true});
   await navigate('joint-certificate');
   // Fallback Arabic font metrics must not push long action text outside a
   // narrow page. The approved artwork retains its independent fixed geometry.
