@@ -146,7 +146,7 @@ export default function SocShift({ embedded = false, shiftId, onHome, onLibrary,
     {syncAvailable && <section className="soc-footer-actions" aria-label="مزامنة المناوبة"><p role="status" aria-live="polite">{syncMessage || "مزامنة هذه المناوبة مع حساب CyberTrace، دون دمج محاولتين مختلفتين."}</p><button type="button" className="soc-secondary" disabled={syncBusy} onClick={() => void syncCurrent()}>{syncBusy ? "جارٍ المزامنة..." : "مزامنة المناوبة الآن"}</button>{conflict && <div><p>نسخة الحساب: {Object.keys(conflict.session.responses).length}/4 · نسخة الجهاز: {result.handled}/4. ستُحفظ النسخة المستبدلة احتياطيًا.</p><button type="button" disabled={syncBusy} className="soc-secondary" onClick={() => { if (window.confirm("استعادة نسخة الحساب مع حفظ نسخة الجهاز احتياطيًا؟")) void syncCurrent({...conflict, choice:"cloud"}); }}>استعادة نسخة الحساب</button><button type="button" disabled={syncBusy} className="soc-secondary" onClick={() => { if (window.confirm("حفظ نسخة الجهاز وأرشفة نسخة الحساب السابقة؟")) void syncCurrent({...conflict, choice:"local"}); }}>اعتماد نسخة الجهاز</button></div>}</section>}
     <main className="soc-main" inert={syncBusy ? true : undefined}>
       <SocOperationsCenter key={syncUid ?? "guest"} />
-      <ThreatHuntingLab key={syncUid ?? "guest"} />
+      <ThreatHuntingLab key={"hunt:"+(syncUid ?? "guest")} />
       <section className="soc-switcher" aria-label="اختيار مستوى مناوبة SOC">
         <div className="soc-section-head"><h2>مكتبة مناوبات SOC</h2><span>3 مستويات · التدريب مجاني أثناء التطوير</span></div>
         <div className="soc-shift-cards">
