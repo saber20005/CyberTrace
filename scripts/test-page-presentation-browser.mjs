@@ -66,6 +66,27 @@ try{
   assert.match(await ops.getByTestId('ops-score').textContent(),/100\/100/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'active SOC workbench fits '+width+'px');
   await page.screenshot({path:artifacts+'/soc-operations-'+width+'.png',fullPage:true});
+  const hunt=page.locator('.threat-hunt');
+  await hunt.getByRole('button',{name:/TH-01/}).click();
+  assert.equal(await hunt.getByRole('button',{name:'تنفيذ البحث',exact:true}).isDisabled(),true);
+  await hunt.locator('#hunt-hypothesis').fill('أبحث عن جلسة ترتبط بتغيير غير مصرح به');
+  await hunt.getByRole('button',{name:'عرض كل السجلات',exact:true}).click();
+  await hunt.locator('.hunt-events button').filter({hasText:'H103'}).click();
+  await hunt.getByRole('button',{name:'تتبّع الجهاز',exact:true}).click();
+  assert.equal(await hunt.locator('.hunt-events button').count(),4);
+  for(const id of ['H105','H103','H107','H110']){
+    await hunt.locator('.hunt-events button').filter({hasText:id}).click();
+    await hunt.getByRole('button',{name:'تثبيت الدليل',exact:true}).click();
+  }
+  await hunt.getByRole('button',{name:'رفع H103',exact:true}).click();
+  await hunt.locator('#hunt-asset').selectOption('WS-24');
+  await hunt.locator('#hunt-verdict').selectOption('investigate');
+  page.once('dialog',dialog=>dialog.accept());
+  await hunt.getByRole('button',{name:'تسليم التحقيق',exact:true}).click();
+  assert.match(await hunt.getByTestId('hunt-score').textContent(),/100\/100/);
+  assert.equal(await hunt.getByRole('button',{name:'تسليم التحقيق',exact:true}).isDisabled(),true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'active hunting workbench fits '+width+'px');
+  await page.screenshot({path:artifacts+'/threat-hunting-'+width+'.png',fullPage:true});
   // Exercise each simulator, rather than only checking its unopened card.
   await navigate('pro');
   assert.equal(await page.locator('.suite-elite-disabled').isDisabled(),true);
