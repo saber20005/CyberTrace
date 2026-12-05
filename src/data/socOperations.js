@@ -4,23 +4,23 @@ const event=(id,title,asset,at,due,priority,response,evidence,required)=>Object.
 export const INCIDENTS=Object.freeze([
  event("OPS-01","نشاط غير معتاد على حساب مالي","FIN-07",0,4,"high","revoke",[
  {id:"A",text:"09:00 IAM account=analyst-07 unfamiliar session; MFA approved"},
- {id:"B",text:"09:01 IAM account=analyst-07 mailbox forwarding created"},
- {id:"C",text:"09:01 BACKUP asset=FIN-07 routine snapshot completed"}
+ {id:"B",text:"09:00 IAM account=analyst-07 mailbox forwarding created"},
+ {id:"C",text:"09:00 BACKUP asset=FIN-07 routine snapshot completed"}
  ],["A","B"]),
  event("OPS-02","ارتفاع حركة النسخ الاحتياطي","BACKUP-02",0,8,"low","close",[
  {id:"A",text:"09:00 SCHED job=backup-02 approved maintenance CHG-021"},
- {id:"B",text:"09:01 PROXY asset=BACKUP-02 destination=backup.example approved"},
- {id:"C",text:"09:01 DNS asset=BACKUP-02 lookup=updates.example"}
+ {id:"B",text:"09:00 PROXY asset=BACKUP-02 destination=backup.example approved"},
+ {id:"C",text:"09:00 DNS asset=BACKUP-02 lookup=updates.example"}
  ],["A","B"]),
  event("OPS-03","تنبيه تنفيذ غير معتاد على محطة عمل","WS-22",2,7,"critical","isolate",[
  {id:"A",text:"09:02 EDR asset=WS-22 unexpected child process"},
- {id:"B",text:"09:03 EDR asset=WS-22 outbound connection flagged by policy"},
- {id:"C",text:"09:03 OS asset=WS-22 scheduled clock sync"}
+ {id:"B",text:"09:02 EDR asset=WS-22 outbound connection flagged by policy"},
+ {id:"C",text:"09:02 OS asset=WS-22 scheduled clock sync"}
  ],["A","B"]),
  event("OPS-04","تغيّر صلاحية خدمة داخلية","APP-05",5,11,"medium","escalate",[
  {id:"A",text:"09:05 IAM service=app-05 privilege change; ticket not found"},
- {id:"B",text:"09:06 AUDIT service=app-05 change owner not yet confirmed"},
- {id:"C",text:"09:06 HEALTH service=app-05 response normal"}
+ {id:"B",text:"09:05 AUDIT service=app-05 change owner not yet confirmed"},
+ {id:"C",text:"09:05 HEALTH service=app-05 response normal"}
  ],["A","B"])
 ]);
 export const PRIORITIES=Object.freeze(["critical","high","medium","low"]);
@@ -28,7 +28,7 @@ export const RESPONSES=Object.freeze(["revoke","isolate","escalate","close"]);
 const item=()=>({priority:null,pins:[],response:null,at:null,attempts:0,errors:0});
 export const newOperationsShift=()=>({minute:0,ended:false,records:Object.fromEntries(INCIDENTS.map(i=>[i.id,item()])),journal:[]});
 export const availableIncidents=s=>INCIDENTS.filter(i=>i.at<=s.minute);
-const hasEvidence=(i,r)=>i.required.every(id=>r.pins.includes(id));
+const hasEvidence=(i,r)=>r.pins.length===i.required.length&&i.required.every(id=>r.pins.includes(id));
 export function operationsMetrics(s){
  const visible=availableIncidents(s);
  const late=visible.filter(i=>{const r=s.records[i.id];return r.at===null?s.minute>i.due:r.at>i.due;}).length;
