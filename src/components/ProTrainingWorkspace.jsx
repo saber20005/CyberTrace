@@ -56,7 +56,7 @@ function Workspace({uid}){
 export default function ProTrainingWorkspace(){
  const {status,openLink}=useBlackBox();const uid=status.user?.uid??null;
  return <section className="suite-pro-membership suite-pro-training" aria-labelledby="suite-training-title">
-  <span className="suite-pro-kicker">Suite Pro · تدريب متقدم</span><h2 id="suite-training-title">مركز المناوبات والتقارير الموثقة</h2>
+  <span className="suite-pro-kicker">Pro · تدريب متقدم</span><h2 id="suite-training-title">مركز المناوبات والتقارير الموثقة</h2>
   <p>ثلاث مناوبات مخططة بتقييم خادمي، وتقارير مبنية على النتائج الموثقة، لا على نقاط XP. لم يبدأ البيع.</p>
   {!suiteTrainingConfigured?<p role="status">المركز قيد الإعداد والمراجعة. لا يوجد وصول مدفوع الآن.</p>:!uid?<button type="button" onClick={openLink}>ربط حساب BLACKBOX</button>:<Workspace key={uid} uid={uid}/>}
  </section>;

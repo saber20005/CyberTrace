@@ -1,3 +1,5 @@
+import {useState} from "react";
+import {planQuote,PRO_ANNUAL_SAVING} from "../blackbox/suitePlanPreview.js";
 import logo from "../assets/logo.svg";
 import ForensicsSimulator from "../components/ForensicsSimulator";
 import SiemSimulator from "../components/SiemSimulator";
@@ -21,6 +23,8 @@ const currentFeatures = [
 ];
 
 export default function Pro({ embedded = false, onHome, onLibrary, onSoc, onVerify }) {
+  const [period,setPeriod]=useState("monthly");
+  const priceLabel=plan=>{const quote=planQuote(plan,period);return quote===null?"السعر السنوي غير محدد":`سعر مقترح: ${quote} ${period==="annual"?"سنويًا":"شهريًا"}`;};
   return <div className="suite-pro-page" dir="rtl">
     {!embedded && <header className="suite-pro-nav">
       <button type="button" className="suite-pro-logo" onClick={onHome} aria-label="العودة إلى الرئيسية">
@@ -50,19 +54,23 @@ export default function Pro({ embedded = false, onHome, onLibrary, onSoc, onVeri
       <section className="suite-pro-plans" aria-labelledby="suite-pro-plans-title">
         <div className="suite-pro-section-heading">
           <div>
-            <span className="suite-pro-kicker">الخطة الحالية والمستقبلية</span>
-            <h2 id="suite-pro-plans-title">اختر ما تريد تعلمه، لا ما يجب عليك دفعه.</h2>
+            <span className="suite-pro-kicker">الخطط الثلاث · عضوية واحدة للموقعين</span>
+            <h2 id="suite-pro-plans-title">اختر مستوى تدريبك</h2>
           </div>
           <p>التفريق واضح بين الأدوات المنشورة فعلًا والميزات التي ما زلنا نطوّرها.</p>
         </div>
 
+        <fieldset className="suite-price-picker"><legend>عرض الأسعار المقترحة فقط</legend>
+          <label><input type="radio" name="suite-price-period" checked={period==="monthly"} onChange={()=>setPeriod("monthly")}/> شهري</label>
+          <label><input type="radio" name="suite-price-period" checked={period==="annual"} onChange={()=>setPeriod("annual")}/> سنوي — Pro يوفر {PRO_ANNUAL_SAVING}٪ تقريبًا</label>
+        </fieldset>
         <div className="suite-pro-grid">
           <article className="suite-pro-card suite-pro-free">
             <div className="suite-pro-card-top">
               <span className="suite-pro-plan-label">متاحة الآن</span>
               <span className="suite-pro-plan-marker">FREE ACCESS</span>
             </div>
-            <h3>Free</h3>
+            <h3>Free</h3><p className="suite-plan-price">$0 · مجاني دائمًا</p>
             <p className="suite-pro-card-intro">تدريب حقيقي ومفيد دون قيود مدفوعة على المحتوى الحالي.</p>
             <ul className="suite-pro-feature-list">{currentFeatures.map(feature => <li key={feature}>{feature}</li>)}</ul>
             <div className="suite-pro-card-actions" aria-label="الخيارات المجانية">
@@ -80,20 +88,40 @@ export default function Pro({ embedded = false, onHome, onLibrary, onSoc, onVeri
               <span className="suite-pro-plan-label">قيد التطوير</span>
               <span className="suite-pro-plan-marker">FUTURE RELEASE</span>
             </div>
-            <h3>Suite <span>Pro</span></h3>
+            <h3><span>Pro</span></h3><p className="suite-plan-price" id="suite-pro-price" role="status">{priceLabel("pro")}</p>
             <p className="suite-pro-card-intro">ميزات جديدة أكثر عمقًا، وليست إقفالًا لميزات المستخدمين الحاليين.</p>
             <ul className="suite-pro-feature-list suite-pro-planned-features">
               {futureFeatures.map(([title, detail]) => <li key={title}><strong>{title}</strong><small>{detail}</small></li>)}
             </ul>
             <div className="suite-pro-coming" role="note">
               <strong>لم يبدأ البيع بعد</strong>
-              <p>لا توجد مدفوعات أو تجربة اشتراك أو سعر نهائي أو صلاحيات Pro مفعّلة الآن.</p>
+              <p>السعر للتخطيط فقط. لا توجد مدفوعات أو صلاحيات Pro مفعّلة الآن.</p>
               <button type="button" className="suite-pro-verify-link" onClick={onVerify}>اطّلع على محرك التقييم الخادمي قيد التجهيز ←</button>
             </div>
+          </article>
+          <article className="suite-pro-card suite-pro-elite">
+            <div className="suite-pro-card-top"><span className="suite-pro-plan-label">مخطط لها</span><span className="suite-pro-plan-marker">CLOUD · NOT AVAILABLE</span></div>
+            <h3><span>Elite</span></h3>
+            <p className="suite-plan-price" id="suite-elite-price" role="status">{priceLabel("elite")}</p>
+            <p className="suite-pro-card-intro">للتدريب الاحترافي والسحابي بعد التحقق من البنية والتكاليف.</p>
+            <ul className="suite-pro-feature-list"><li>جميع مزايا Pro المخطط لها</li><li>Cloud AttackBox: بيئة Linux حقيقية مخطط لها</li><li>شبكة تدريب معزولة لكل جلسة (مخطط)</li><li>ساعات سحابية محددة؛ الحصة غير معتمدة</li></ul>
+            <div className="suite-pro-coming" role="note"><strong>الخدمة السحابية غير جاهزة</strong><p>السعر السنوي والحصة غير محددين. لا يوجد حجز أو تشغيل سحابي أو شراء.</p><button type="button" className="suite-pro-button suite-elite-disabled" disabled>Elite — قيد التطوير</button></div>
           </article>
         </div>
       </section>
 
+      <section className="suite-pro-membership" aria-labelledby="suite-plan-compare">
+        <h2 id="suite-plan-compare">مقارنة الخطط</h2>
+        <div className="suite-price-comparison" role="group" aria-label="مقارنة الباقات">
+          <div><strong>الميزة</strong><strong>Free</strong><strong>Pro</strong><strong>Elite</strong></div>
+          {[
+            ["التدريب الحالي ومعاينات المحاكيات","متاح","متاح","متاح"],
+            ["محتوى حصري وتقييم خادمي","—","مخطط","مخطط"],
+            ["تقارير موسعة","—","مخطط","مخطط"],
+            ["Cloud AttackBox وساعات محددة","—","—","مخطط"]
+          ].map(([feature,...values])=><div key={feature}><span>{feature}</span>{values.map((value,i)=><span key={i}>{value}</span>)}</div>)}
+        </div>
+      </section>
       <section className="suite-pro-journey" aria-labelledby="suite-journey-title">
         <div>
           <span className="suite-pro-kicker">من التحقيق إلى التطبيق</span>

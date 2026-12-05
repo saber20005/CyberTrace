@@ -49,6 +49,14 @@ try{
   }
   // Exercise each simulator, rather than only checking its unopened card.
   await navigate('pro');
+  assert.equal(await page.locator('.suite-elite-disabled').isDisabled(),true);
+  assert.match(await page.locator('#suite-pro-price').textContent(),/4\.99/);
+  assert.match(await page.locator('#suite-elite-price').textContent(),/12\.99/);
+  await page.locator('.suite-price-picker input').nth(1).check();
+  assert.match(await page.locator('#suite-pro-price').textContent(),/39\.00/);
+  assert.match(await page.locator('#suite-elite-price').textContent(),/غير محدد/);
+  await page.locator('.suite-price-picker input').first().check();
+  assert.match(await page.locator('#suite-pro-price').textContent(),/4\.99/);
   const ir=page.locator('section[aria-labelledby="suite-ir-title"]');
   await ir.getByRole('button',{name:'تشغيل المحاكاة',exact:true}).click();
   await ir.locator('#ir-command').fill('inspect alerts');await ir.getByRole('button',{name:'تنفيذ',exact:true}).click();

@@ -204,3 +204,16 @@
 .suite-ir-panel pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .suite-ir-panel select{display:block;width:100%;margin-block:8px}
 .suite-ir-panel select option{background:var(--panel,#172638);color:var(--text,#edf3fc)}
+
+/* Three display-only membership tiers. */
+.suite-price-picker{min-width:0;border:1px solid var(--pro-border);border-radius:12px;margin-block:14px;padding:12px;overflow-wrap:anywhere}
+.suite-price-picker label{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;margin-inline-end:16px}
+.suite-price-picker input{width:18px;height:18px}
+.suite-pro-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.suite-pro-card .suite-plan-price{font-size:1.2rem;font-weight:700;color:var(--pro-text);overflow-wrap:anywhere;min-height:2em}
+.suite-pro-card.suite-pro-elite{border-color:var(--pro-gold)}
+.suite-elite-disabled:disabled{cursor:not-allowed;background:var(--pro-surface-raised);color:var(--pro-text)}
+.suite-price-comparison>div{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:6px;padding:10px 4px;border-bottom:1px solid var(--pro-border);font-size:.9rem}
+.suite-price-comparison>div>*{min-width:0;overflow-wrap:anywhere}
+@media(max-width:980px){.suite-pro-grid{grid-template-columns:1fr}}
+@media(max-width:420px){.suite-price-comparison>div{font-size:.8rem;gap:4px}}

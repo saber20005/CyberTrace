@@ -44,7 +44,7 @@ export default function ProMembershipPanel() {
   const uid = status.user?.uid ?? null;
   return <section className="suite-pro-membership" aria-labelledby="suite-pro-membership-title">
     <span className="suite-pro-kicker">خطوة البنية الأمنية</span>
-    <h2 id="suite-pro-membership-title">حالة عضوية Suite Pro</h2>
+    <h2 id="suite-pro-membership-title">حالة عضوية Pro</h2>
     <p>نجهّز التحقق الخادمي المرتبط بحساب BLACKBOX. لا يمكن شراء الاشتراك أو الحصول على وصول مدفوع من هذه الصفحة بعد.</p>
     <MembershipStatus key={uid ?? "unlinked"} uid={uid} onLink={openLink} />
   </section>;
