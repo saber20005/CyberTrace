@@ -144,7 +144,7 @@ function App() {
       window.history.replaceState(window.history.state, "", createRouteURL(next, window.location.href, { preserveHash: true }));
       animateNavigation(() => {
         flushSync(() => { setRoute(next); setInvestigationRun(run => run + 1); });
-        if (!window.location.hash) window.scrollTo(0, 0);
+        if (!window.location.hash) window.scrollTo({ top: 0, behavior: "instant" });
       });
       if (next.view === "investigation") trackStart(next, "history");
     };
@@ -170,7 +170,7 @@ function App() {
     window.history.pushState({ cybertraceReturn: next.returnView || "library", cybertraceNavigationSession: navigationSession.current, cybertraceHasReturnEntry: next.view === "investigation" && view === next.returnView }, "", nextURL);
     animateNavigation(() => {
       flushSync(() => { setRoute(next); setInvestigationRun(run => run + 1); });
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: "instant" });
     }, { caseId: next.view === "investigation" ? next.caseId : undefined, prepare: next.view === "investigation" ? loadInvestigation : undefined });
   };
   const goHome = () => navigate({ view: "home" });
