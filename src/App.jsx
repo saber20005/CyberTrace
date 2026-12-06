@@ -19,6 +19,7 @@ const loadInvestigation = () => investigationModule ||= import("./pages/Investig
 });
 const Investigation = lazy(loadInvestigation);
 const InvestigationLibrary = lazy(() => import("./pages/InvestigationLibrary"));
+const TrainingLabs = lazy(() => import("./pages/TrainingLabs"));
 const Pro = lazy(() => import("./pages/Pro"));
 const Certificates = lazy(() => import("./pages/Certificates"));
 const UnifiedJourneys = lazy(() => import("./pages/UnifiedJourneys"));
@@ -227,7 +228,7 @@ function App() {
   };
 
   const frame = children => <SiteShell view={view} user={user}
-    onHome={goHome} onLibrary={goLibrary}
+    onHome={goHome} onLibrary={goLibrary} onLabs={() => navigate({view:"labs"})}
     onSearchNavigate={target => navigate({ view: target })}
     onSearchCase={item => startInvestigation(item, view === "home" ? "home" : "library", "search")}
     onJourneys={() => navigate({ view: "journeys" })}
@@ -293,8 +294,9 @@ function App() {
       <VerifiedSoc embedded key={blackBox.status.user?.uid ?? "guest"} onHome={goHome} onSoc={() => navigate({ view: "soc" })} onPro={() => navigate({ view: "pro" })} />
     </Suspense>);
   }
+  if (view === "labs") return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ فتح مكتبة المختبرات..."/>}><TrainingLabs key={user?.uid ?? "guest"} onLibrary={goLibrary} onSoc={()=>navigate({view:"soc"})} onJourneys={()=>navigate({view:"journeys"})}/></Suspense>);
   if (view === "pro") {
-    return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ تحميل خطة CyberTrace × BLACKBOX Pro..." />}><Pro embedded onHome={goHome} onLibrary={goLibrary} onSoc={() => navigate({ view: "soc" })} onVerify={() => navigate({ view: "verified-soc" })} /></Suspense>);
+    return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ تحميل خطة CyberTrace × BLACKBOX Pro..." />}><Pro embedded onLabs={()=>navigate({view:"labs"})} onHome={goHome} onLibrary={goLibrary} onSoc={() => navigate({ view: "soc" })} onVerify={() => navigate({ view: "verified-soc" })} /></Suspense>);
   }
 
   if (view === "library") {
