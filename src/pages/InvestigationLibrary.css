@@ -155,3 +155,5 @@
 @media (prefers-reduced-motion: reduce) {
   .library-page .case-card::before { transition: none; }
 }
+
+.ct-curriculum{margin-block:1rem 1.5rem}.ct-curriculum-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.ct-curriculum-grid article{display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere;padding:14px;background:var(--ct-bg-elevated);border:1px solid var(--ct-border);border-radius:var(--ct-radius)}.ct-curriculum-grid h3,.ct-curriculum-grid p{margin:0}.ct-curriculum-grid p{color:var(--ct-muted)}.ct-curriculum-grid progress{width:100%;accent-color:var(--ct-gold)}.ct-curriculum-grid button{min-height:44px;white-space:normal;max-width:100%}@media(max-width:1050px){.ct-curriculum-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.ct-curriculum-grid{grid-template-columns:1fr}}
