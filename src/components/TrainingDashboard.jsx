@@ -1,0 +1,46 @@
+import {getCaseResults,getCompletedCaseIds} from "../utils/caseProgress.js";
+import {getXP,getLevelInfo} from "../utils/xp.js";
+import {createPendingAttemptStore} from "../utils/pendingInvestigation.js";
+import {buildLearningPlan} from "../utils/learningPlan.js";
+import {getCaseDetails} from "../data/caseCatalog.js";
+import "./TrainingDashboard.css";
+
+export default function TrainingDashboard({cases,onStart,onLibrary,onLabs,onSoc,onJourneys,onCertificates}){
+ const results=getCaseResults(),completed=new Set(getCompletedCaseIds());
+ const count=cases.filter(item=>completed.has(item.id)).length;
+ const level=getLevelInfo(getXP());
+ const pending=cases.flatMap(caseData=>{
+   const saved=createPendingAttemptStore(caseData).peek();
+   return saved?[{caseData,saved}]:[];
+ }).sort((a,b)=>b.saved.updatedAt-a.saved.updatedAt)[0];
+ const suggestion=pending?null:buildLearningPlan(cases,results,[...completed]).recommendations[0];
+ const target=pending?.caseData??suggestion?.caseData;
+ const details=target?getCaseDetails(target):null;
+ const destinations=[
+   ["التحقيقات","حلّ قضية واختر الأدلة.",onLibrary],
+   ["المختبرات","طبّق مهارة محددة.",onLabs],
+   ["مناوبات SOC","تدرّب على فرز التنبيهات.",onSoc],
+   ["المسارات المشتركة","تعلّم بالترتيب بين المنصتين.",onJourneys]
+ ];
+ return <section className="ct-training-dashboard" aria-labelledby="ct-dashboard-title">
+   <header><span className="ct-tile-index">CYBERTRACE / MY TRAINING</span><h1 id="ct-dashboard-title">مساحة تدريبي</h1><p>خطوة واحدة في كل مرة. تابع محاولتك أو اختر التدريب المناسب.</p></header>
+   <div className="ct-dashboard-focus">
+    <article className="ct-dashboard-next">
+      <span>{pending?"محاولة محفوظة":count===0?"ابدأ هنا":"خطوتك المقترحة"}</span>
+      <h2>{details?.title??"استكشف مكتبة التحقيقات"}</h2>
+      {details&&<p><bdi>{target.id}</bdi> · {details.difficultyLabel} · {details.categoryLabel}</p>}
+      <p>{pending?["قراءة الحادثة","تحليل الأدلة","اتخاذ القرار"][pending.saved.attempt.step]+" — استأنف المحاولة المحفوظة.":suggestion?.reason??"اختر قضية للتدريب."}</p>
+      <button type="button" className="primary-button" data-testid="dashboard-next" onClick={()=>target?onStart(target):onLibrary()}>{pending?"متابعة التحقيق":suggestion?.type==="new"?"ابدأ التحقيق المقترح":target?"افتح التحقيق المقترح":"فتح المكتبة"} ←</button>
+    </article>
+    <article className="ct-dashboard-progress" aria-label="تقدم التدريب">
+      <h2>تقدّمي</h2><strong data-testid="dashboard-completed">{count}/{cases.length}</strong><span>تحقيقات مكتملة</span>
+      <progress max={cases.length||1} value={count} aria-label="التحقيقات المكتملة"/>
+      <p><bdi data-testid="dashboard-xp">{level.xp} XP</bdi> · {level.title}</p>
+      <button type="button" className="secondary-button" onClick={onCertificates}>شهاداتي التعليمية</button>
+      <small>نتائج تدريب محلية؛ ليست تقييمًا مهنيًا موثقًا.</small>
+    </article>
+   </div>
+   <h2 className="ct-dashboard-dest-title">اختر طريقة التدريب</h2>
+   <div className="ct-dashboard-destinations">{destinations.map(([title,description,action])=><button type="button" key={title} onClick={action}><strong>{title}</strong><small>{description}</small><span aria-hidden="true">←</span></button>)}</div>
+ </section>;
+}
