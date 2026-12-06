@@ -142,6 +142,29 @@ try {
       assert.match(await page.getByTestId("dashboard-completed").textContent(),/^0\/\d+$/);
       await assertShell(page, "الرئيسية");
       await assertFits(page, "home at " + width);
+      // Exercise real guest draft discovery and resume without creating progress.
+      await page.evaluate(async () => {
+        const {CASES}=await import('/src/data/cases.js');
+        const {createPendingAttempt,createPendingAttemptStore}=await import('/src/utils/pendingInvestigation.js');
+        const item=CASES.find(row=>row.id==='INC-0417');
+        if(!createPendingAttemptStore(item).save({...createPendingAttempt(item),step:1}))throw Error('fixture draft was not saved');
+        window.dispatchEvent(new Event('cybertrace-progress-changed'));
+      });
+      await page.getByTestId('dashboard-next').filter({hasText:'متابعة التحقيق'}).waitFor();
+      await page.getByTestId('dashboard-next').click();
+      await waitForView(page,'investigation','.inv-title');
+      await page.getByText('استُعيدت محاولتك غير المكتملة على هذا المتصفح.',{exact:true}).waitFor();
+      await page.locator('.inv-back').click();
+      await waitForView(page,'home','#ct-dashboard-title');
+      await page.evaluate(async () => {
+        const {CASES}=await import('/src/data/cases.js');
+        const {createPendingAttemptStore}=await import('/src/utils/pendingInvestigation.js');
+        createPendingAttemptStore(CASES.find(row=>row.id==='INC-0417')).clear();
+        window.dispatchEvent(new Event('cybertrace-progress-changed'));
+      });
+      assert.match(await page.getByTestId('dashboard-completed').textContent(),/^0\/\d+$/);
+      assert.equal(await page.getByTestId('dashboard-xp').textContent(),'0 XP');
+
 
       const dock = page.locator(".ct-app-dock");
       const searchOpener = page.locator(".ct-app-search-open");
