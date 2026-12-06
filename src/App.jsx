@@ -19,11 +19,13 @@ const loadInvestigation = () => investigationModule ||= import("./pages/Investig
 });
 const Investigation = lazy(loadInvestigation);
 const InvestigationLibrary = lazy(() => import("./pages/InvestigationLibrary"));
+const TrainingLabs = lazy(() => import("./pages/TrainingLabs"));
 const Pro = lazy(() => import("./pages/Pro"));
 const Certificates = lazy(() => import("./pages/Certificates"));
 const UnifiedJourneys = lazy(() => import("./pages/UnifiedJourneys"));
 const CertificateVerification = lazy(() => import("./pages/CertificateVerification"));
 const JointCertificatePreview = lazy(() => import("./pages/JointCertificatePreview"));
+const SocOperationsPage = lazy(() => import("./pages/SocOperationsPage"));
 const SocShift = lazy(() => import("./pages/SocShift"));
 const VerifiedSoc = lazy(() => import("./pages/VerifiedSoc"));
 import SiteShell from "./components/SiteShell";
@@ -227,7 +229,7 @@ function App() {
   };
 
   const frame = children => <SiteShell view={view} user={user}
-    onHome={goHome} onLibrary={goLibrary}
+    onHome={goHome} onLibrary={goLibrary} onLabs={() => navigate({view:"labs"})} onOperations={() => navigate({view:"operations"})}
     onSearchNavigate={target => navigate({ view: target })}
     onSearchCase={item => startInvestigation(item, view === "home" ? "home" : "library", "search")}
     onJourneys={() => navigate({ view: "journeys" })}
@@ -285,16 +287,18 @@ function App() {
 
   if (view === "joint-certificate") return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ فتح نموذج الشهادة المشتركة..." />}><JointCertificatePreview embedded onCertificates={() => navigate({ view: "certificates" })} onHome={goHome} /></Suspense>);
 
+  if (view === "operations") return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ فتح مركز العمليات..."/>}><SocOperationsPage key={user?.uid ?? "guest"} onSoc={()=>navigate({view:"soc"})} onLabs={()=>navigate({view:"labs"})}/></Suspense>);
   if (view === "soc") {
-    return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ فتح مناوبة SOC التدريبية..." />}><SocShift embedded syncUid={syncEnabled ? user?.uid ?? null : null} key={`${user?.uid ?? "guest"}:${route.shiftId ?? "SOC-SHIFT-01"}`} shiftId={route.shiftId} onHome={goHome} onLibrary={goLibrary} onPro={() => navigate({ view: "pro" })} onSelectShift={shiftId => navigate({ view: "soc", shiftId })} /></Suspense>);
+    return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ فتح مناوبة SOC التدريبية..." />}><SocShift embedded syncUid={syncEnabled ? user?.uid ?? null : null} key={`${user?.uid ?? "guest"}:${route.shiftId ?? "SOC-SHIFT-01"}`} shiftId={route.shiftId} onOperations={()=>navigate({view:"operations"})} onHome={goHome} onLibrary={goLibrary} onPro={() => navigate({ view: "pro" })} onSelectShift={shiftId => navigate({ view: "soc", shiftId })} /></Suspense>);
   }
   if (view === "verified-soc") {
     return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ فتح واجهة التقييم الخادمي..." />}>
       <VerifiedSoc embedded key={blackBox.status.user?.uid ?? "guest"} onHome={goHome} onSoc={() => navigate({ view: "soc" })} onPro={() => navigate({ view: "pro" })} />
     </Suspense>);
   }
+  if (view === "labs") return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ فتح مكتبة المختبرات..."/>}><TrainingLabs onOperations={()=>navigate({view:"operations"})} key={user?.uid ?? "guest"} onLibrary={goLibrary} onSoc={()=>navigate({view:"soc"})} onJourneys={()=>navigate({view:"journeys"})}/></Suspense>);
   if (view === "pro") {
-    return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ تحميل خطة CyberTrace × BLACKBOX Pro..." />}><Pro embedded onHome={goHome} onLibrary={goLibrary} onSoc={() => navigate({ view: "soc" })} onVerify={() => navigate({ view: "verified-soc" })} /></Suspense>);
+    return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ تحميل خطة CyberTrace × BLACKBOX Pro..." />}><Pro embedded onLabs={()=>navigate({view:"labs"})} onHome={goHome} onLibrary={goLibrary} onSoc={() => navigate({ view: "soc" })} onVerify={() => navigate({ view: "verified-soc" })} /></Suspense>);
   }
 
   if (view === "library") {
@@ -422,7 +426,8 @@ function App() {
           <div className="ct-learning-hub-heading">
             <span>اختر مسارك</span>
             <h2 id="ct-learning-hub-title">التحقيق. الاستجابة. التطبيق.</h2>
-            <p>مسارات واضحة بدل التنقل بين صفحات منفصلة دون معرفة الخطوة التالية.</p>
+            <p>اختر التحقيقات لتحليل قضية، أو SOC للتدريب على الاستجابة، أو المسارات للتعلّم بالترتيب.</p>
+            <button type="button" className="secondary-button" onClick={()=>navigate({view:"labs"})}>مكتبة المختبرات — تدرب على مهارة محددة ←</button>
           </div>
           <div className="ct-learning-hub-grid">
             <article className="ct-learning-tile">

@@ -1,9 +1,6 @@
 import {useState} from "react";
 import {planQuote,PRO_ANNUAL_SAVING} from "../blackbox/suitePlanPreview.js";
 import logo from "../assets/logo.svg";
-import ForensicsSimulator from "../components/ForensicsSimulator";
-import SiemSimulator from "../components/SiemSimulator";
-import IncidentResponseSimulator from "../components/IncidentResponseSimulator";
 import ProTrainingWorkspace from "../components/ProTrainingWorkspace";
 import ProMembershipPanel from "../components/ProMembershipPanel";
 import "./Pro.css";
@@ -22,7 +19,7 @@ const currentFeatures = [
   "المزامنة القائمة وربط مهارات BLACKBOX الحالي",
 ];
 
-export default function Pro({ embedded = false, onHome, onLibrary, onSoc, onVerify }) {
+export default function Pro({ embedded = false, onHome, onLibrary, onLabs, onSoc, onVerify }) {
   const [period,setPeriod]=useState("monthly");
   const priceLabel=plan=>{const quote=planQuote(plan,period);return quote===null?"السعر السنوي غير محدد":`سعر مقترح: ${quote} ${period==="annual"?"سنويًا":"شهريًا"}`;};
   return <div className="suite-pro-page" dir="rtl">
@@ -137,9 +134,7 @@ export default function Pro({ embedded = false, onHome, onLibrary, onSoc, onVeri
 
       <ProMembershipPanel />
       <ProTrainingWorkspace />
-      <IncidentResponseSimulator />
-      <SiemSimulator />
-      <ForensicsSimulator />
+      <section className="suite-pro-membership"><h2>المختبرات المجانية</h2><p>محاكيات التدريب موجودة الآن في مكتبة المختبرات المستقلة، دون اشتراك.</p><button type="button" className="suite-pro-button suite-pro-button-primary" onClick={onLabs}>فتح مكتبة المختبرات</button></section>
 
       <section className="suite-pro-safety">
         <div className="suite-pro-safety-icon" aria-hidden="true">◇</div>

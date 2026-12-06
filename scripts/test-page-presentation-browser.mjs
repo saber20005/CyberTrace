@@ -33,7 +33,7 @@ try{
   };
   for(const theme of ["dark","light","midnight","gold"]){
    await page.evaluate(async theme=>{const p=await import('/src/utils/uiPreferences.js');const prefs={...p.DEFAULT_UI_PREFERENCES,theme,motion:"reduce",...(theme==="light"?{textSize:"xlarge",contrast:"high"}:{})};p.saveUIPreferences(prefs);p.applyUIPreferences(prefs);},theme);
-   for(const view of ["home","library","journeys","soc","certificates","joint-certificate","verify-certificate","pro","verified-soc","settings","auth","admin"]){
+   for(const view of ["home","library","labs","journeys","soc","operations","certificates","joint-certificate","verify-certificate","pro","verified-soc","settings","auth","admin"]){
     await navigate(view);
     assert.equal(await page.locator('.ct-home-navbar').count(),1,view+' has one shared navigation');
     assert.equal(await page.locator('.ct-app-dock').count(),1,view+' has one persistent app dock');
@@ -48,6 +48,9 @@ try{
    }
   }
   await navigate('soc');
+  assert.equal(await page.locator('.soc-ops').count(),0,'guided shifts remain separate');
+  await page.getByRole('button',{name:'انتقل إلى مركز العمليات الأمنية الديناميكي ←',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('.ct-site-shell')?.dataset.ctView==='operations');
   const ops=page.locator('.soc-ops');
   await ops.getByRole('button',{name:'دخول مركز العمليات',exact:true}).click();
   assert.equal(await ops.getByTestId('ops-arrived').textContent(),'2');
@@ -76,6 +79,10 @@ try{
   assert.match(await page.locator('#suite-elite-price').textContent(),/غير محدد/);
   await page.locator('.suite-price-picker input').first().check();
   assert.match(await page.locator('#suite-pro-price').textContent(),/4\.99/);
+  assert.equal(await page.locator('section[aria-labelledby="suite-ir-title"]').count(),0,'subscription does not embed free training');
+  await page.getByRole('button',{name:'فتح مكتبة المختبرات',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('.ct-site-shell')?.dataset.ctView==='labs');
+  await page.locator('[data-lab="incident-response"]').click();
   const ir=page.locator('section[aria-labelledby="suite-ir-title"]');
   await ir.getByRole('button',{name:'تشغيل المحاكاة',exact:true}).click();
   await ir.locator('#ir-command').fill('inspect alerts');await ir.getByRole('button',{name:'تنفيذ',exact:true}).click();
@@ -84,6 +91,8 @@ try{
     await ir.locator('#ir-command').fill(cmd);await ir.getByRole('button',{name:'تنفيذ',exact:true}).click();
   }
   await ir.getByText(/نتيجة تدريبية محلية: 99\/100/).waitFor();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('[data-lab="siem"]').click();
   const siem=page.locator('section[aria-labelledby="suite-siem-title"]');
   await siem.getByRole('button',{name:'فتح محطة SIEM',exact:true}).click();
   await siem.locator('#siem-query').fill('host=ws-17');await siem.getByRole('button',{name:'بحث',exact:true}).click();
@@ -91,6 +100,8 @@ try{
   for(const id of ['E02','E03','E04','E06','E07','E09'])await siem.locator('.suite-siem-events li').filter({hasText:id}).getByRole('checkbox').check();
   await siem.getByRole('button',{name:'تقييم الربط',exact:true}).click();
   await siem.getByText(/نتيجة محلية: 100\/100/).waitFor();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('[data-lab="forensics"]').click();
   const df=page.locator('section[aria-labelledby="forensics-title"]');
   await df.getByRole('button',{name:'فتح مختبر الأدلة',exact:true}).click();
   await df.getByRole('button',{name:'محاكاة نسخة عُدّلت أثناء الجمع',exact:true}).click();

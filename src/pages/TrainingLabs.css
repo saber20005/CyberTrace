@@ -1,0 +1,8 @@
+.ct-labs-page .ct-labs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-block:20px}
+.ct-labs-page .ct-labs-grid article{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0;overflow-wrap:anywhere}
+.ct-labs-page .ct-labs-grid h2,.ct-labs-page .ct-labs-grid p{margin:0}
+.ct-labs-page .ct-labs-grid button{margin-top:auto;width:100%;white-space:normal}
+.ct-labs-page .ct-labs-links{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+.ct-labs-page .ct-labs-links button{flex:1 1 140px;white-space:normal}
+.ct-lab-workspace{min-width:0;margin-block:20px}
+@media(max-width:820px){.ct-labs-page .ct-labs-grid{grid-template-columns:1fr}}
