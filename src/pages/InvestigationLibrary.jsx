@@ -9,6 +9,7 @@ import ShareLink from "../components/ShareLink";
 import { getBlackBoxLearningLink, getShareURL } from "../utils/routes";
 import { trackEvent } from "../utils/analytics";
 import { buildLearningPlan } from "../utils/learningPlan";
+import {curriculumLevels} from "../utils/curriculum.js";
 import { WORKSPACE_CASE_IDS } from "../data/investigationWorkspace.js";
 import "./InvestigationLibrary.css";
 
@@ -108,6 +109,11 @@ function InvestigationLibrary({ embedded = false, browseState, onBrowseStateChan
             <div className="library-share"><ShareLink url={getShareURL({ view: "library" })} label="نسخ رابط المكتبة" /></div>
           </div>
           <button className="primary-button library-random" onClick={() => launch(null)}>ابدأ تحقيقًا عشوائيًا <span aria-hidden="true">←</span></button>
+        </section>
+        <section className="ct-curriculum" aria-labelledby="ct-curriculum-title">
+          <h2 id="ct-curriculum-title">خارطة التعلم</h2><p>ابدأ بالأيسر ثم انتقل إلى الحوادث المركبة. الترتيب إرشادي، ولا يغلق التحقيقات الأخرى.</p>
+          <div className="ct-curriculum-grid">{curriculumLevels(cases,completedIds).map(item=><article key={item.id}><h3>{item.label}</h3><p>{item.goal}</p><span>{item.done}/{item.total} مكتملة</span><progress max={item.total||1} value={item.done} aria-label={`تقدم المستوى ${item.label}`}/><button type="button" className="secondary-button" data-curriculum-level={item.id} onClick={()=>{setQuery("");setCategory("all");setStatus("all");setDifficulty(item.id);setPage(1);document.getElementById("cases-title")?.scrollIntoView({block:"start"});}}>استعرض تحقيقات المستوى ←</button>{item.next&&<button type="button" className="primary-button" onClick={()=>launch(item.next)}>ابدأ التحقيق التالي ←</button>}</article>)}
+          <article><h3>تخصص مهني — تطبيق المهارات</h3><p>اجمع التحقيق والتطبيق العملي في الرحلات المشتركة ومناوبات SOC. التدريب لا يمنح اعتمادًا مهنيًا تلقائيًا.</p><button type="button" className="secondary-button" onClick={onJourneys}>المسارات المشتركة ←</button><button type="button" className="secondary-button" onClick={onSoc}>مناوبات SOC ←</button></article></div>
         </section>
         <section className="library-stats" aria-label="ملخص تقدّمك">
           <article><span>تحقيقات مكتملة</span><strong data-testid="completed-count">{completedCount}<small> / {cases.length}</small></strong><p>من مكتبة التدريب</p></article>
