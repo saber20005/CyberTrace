@@ -110,33 +110,28 @@ export function createPendingAttemptStore(caseData, options = {}) {
     baselineStamp = completionStamp();
     return write(null);
   };
+  const read = (repair) => {
+    if (!isCurrent()) return null;
+    let raw;
+    if (pendingWrites.has(key)) raw = memory.get(key);
+    else {
+      try { raw = storage?.getItem(key) ?? null; }
+      catch { raw = memory.get(key) ?? null; }
+    }
+    if (!raw) return null;
+    let envelope;
+    try { envelope = readPendingEnvelope(JSON.parse(raw), caseData, baselineStamp, now()); }
+    catch { envelope = null; }
+    if (!envelope && repair) clear();
+    return envelope;
+  };
   return {
     key,
     isCurrent,
     clear,
-    load() {
-      if (!isCurrent()) return null;
-      let raw;
-      if (pendingWrites.has(key)) raw = memory.get(key);
-      else {
-        try { raw = storage?.getItem(key) ?? null; }
-        catch { raw = memory.get(key) ?? null; }
-      }
-      if (!raw) return null;
-      try {
-        const saved = JSON.parse(raw);
-        if (!object(saved) || saved.schemaVersion !== VERSION || saved.caseId !== caseData.id ||
-          saved.signature !== signature(caseData) || saved.completionStamp !== baselineStamp ||
-          !Number.isSafeInteger(saved.updatedAt) || now() - saved.updatedAt > MAX_AGE ||
-          saved.updatedAt > now() + 5 * 60 * 1000) throw new Error("Stale attempt");
-        const value = validatePendingAttempt(saved.attempt, caseData);
-        if (!value) throw new Error("Invalid attempt");
-        return value;
-      } catch {
-        clear();
-        return null;
-      }
-    },
+    // Dashboard discovery must not repair, delete, or write a stored attempt.
+    peek() { return read(false); },
+    load() { return read(true)?.attempt ?? null; },
     save(value) {
       if (!isCurrent() || completionStamp() !== baselineStamp) return false;
       const attempt = validatePendingAttempt(value, caseData);

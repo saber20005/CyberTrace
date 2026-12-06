@@ -120,3 +120,15 @@ test("a canonical evidence revision invalidates the previous pending choices", (
   assert.equal(createPendingAttemptStore(revised, { storage: db }).load(), null);
   assert.equal(db.rows.size, 0);
 });
+
+test("dashboard peek reads only valid current-owner drafts without repairing or changing storage",()=>{
+ setProgressOwner("dashboard-peek-a");
+ const db=storage(), options={storage:db,now:()=>2000,completionStamp:()=>null};
+ const store=createPendingAttemptStore(first,options),attempt=decision();
+ assert(store.save(attempt));const bytes=db.rows.get(store.key);
+ assert.deepEqual(store.peek().attempt,attempt);assert.equal(store.peek().updatedAt,2000);
+ assert.equal(db.rows.get(store.key),bytes);
+ setProgressOwner("dashboard-peek-b");assert.equal(store.peek(),null);assert.equal(createPendingAttemptStore(first,options).peek(),null);
+ setProgressOwner("dashboard-peek-a");db.rows.set(store.key,"{bad");assert.equal(store.peek(),null);assert.equal(db.rows.get(store.key),"{bad");
+ assert.equal(store.load(),null);assert.equal(db.rows.has(store.key),false);
+});
