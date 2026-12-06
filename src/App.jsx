@@ -29,6 +29,7 @@ const SocOperationsPage = lazy(() => import("./pages/SocOperationsPage"));
 const SocShift = lazy(() => import("./pages/SocShift"));
 const VerifiedSoc = lazy(() => import("./pages/VerifiedSoc"));
 import SiteShell from "./components/SiteShell";
+import ProgressSyncPanel from "./components/ProgressSyncPanel";
 import TrainingDashboard from "./components/TrainingDashboard";
 import LoadingScreen from "./components/LoadingScreen";
 import { CASES } from "./data/cases";
@@ -199,23 +200,10 @@ function App() {
     finally { setSyncBusy(false); }
   };
 
-  // Keep synchronization active in the background. Only the large prompt
-  // disappears after a real server-confirmed save or authoritative read.
-  const syncControls = user ? <>
-    <p role="status" aria-live="polite">{syncStatus || (syncEnabled ? "جارٍ الاتصال بسجل حسابك..." : "نتائج هذا الجهاز محلية. فعّل مزامنة هذا الحساب لاستعادتها على جهاز آخر.")}</p>
-    {syncEnabled
-      ? <button type="button" disabled={syncBusy} onClick={() => { void syncNow(); }}>{syncBusy ? "جارٍ التحقق..." : "مزامنة تقدم CyberTrace الآن"}</button>
-      : <button type="button" onClick={enableSync}>تفعيل مزامنة هذا الحساب</button>}
-    <p style={{fontSize:".85rem",opacity:".8"}}>هذه المزامنة تخص CyberTrace فقط. نتائج BLACKBOX منفصلة ولا تُنقل تلقائيًا.</p>
-  </> : null;
-  const cloudSyncPanel = showSyncPrompt(user, syncVerified) ? <section aria-label="مزامنة تقدم CyberTrace" style={{margin:"1rem auto",padding:"1rem",maxWidth:900,border:"1px solid #4d728d",borderRadius:12}}>
-    <strong>مزامنة تقدم CyberTrace بين الأجهزة</strong>
-    {syncControls}
-  </section> : null;
-  const settingsSyncPanel = user ? <section className="ct-studio-panel" aria-label="إدارة مزامنة CyberTrace">
-    <div className="ct-studio-panel-top"><div><span className="ct-studio-step">05 / ACCOUNT</span><h2>مزامنة تقدم الحساب</h2></div></div>
-    {syncControls}
-  </section> : null;
+  // Keep background sync alive; hide the prompt only on authoritative confirmation.
+  const syncProps = {syncStatus,syncEnabled,syncBusy,syncNow,enableSync};
+  const cloudSyncPanel = showSyncPrompt(user, syncVerified) ? <ProgressSyncPanel {...syncProps}/> : null;
+  const settingsSyncPanel = user ? <ProgressSyncPanel settings {...syncProps}/> : null;
 
   const handleLogout = async () => {
     await Promise.allSettled([blackBox.disconnect(), signOut(auth)]);
