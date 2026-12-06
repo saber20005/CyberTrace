@@ -10,7 +10,8 @@ export default function TrainingDashboard({cases,onStart,onLibrary,onLabs,onSoc,
  const count=cases.filter(item=>completed.has(item.id)).length;
  const level=getLevelInfo(getXP());
  const pending=cases.flatMap(caseData=>{
-   const saved=createPendingAttemptStore(caseData).peek();
+   const result=results[caseData.id];
+   const saved=createPendingAttemptStore(caseData,{completionStamp:()=>result?result.attempts+":"+result.lastCompletedAt:null}).peek();
    return saved?[{caseData,saved}]:[];
  }).sort((a,b)=>b.saved.updatedAt-a.saved.updatedAt)[0];
  const suggestion=pending?null:buildLearningPlan(cases,results,[...completed]).recommendations[0];
