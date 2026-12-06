@@ -146,3 +146,7 @@
   .ct-home-navbar .logo-mark { width: 2.75rem; height: 2.75rem; }
 }
 @media(prefers-reduced-motion:reduce) { .ct-home-navbar * { scroll-behavior: auto !important; transition: none !important; } }
+
+.ct-menu-heading{margin:.35rem .75rem .125rem;color:var(--ct-muted);font-size:var(--ct-text-sm);font-weight:700;border-top:1px solid var(--ct-border);padding-top:.5rem}
+.ct-menu-heading:first-child{border-top:0;padding-top:0}
+.ct-nav-dropdown-panel{max-height:calc(100dvh - 6rem);overflow-y:auto;overscroll-behavior:contain}
