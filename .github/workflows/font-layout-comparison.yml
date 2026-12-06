@@ -1,0 +1,114 @@
+name: Compare first-visit font stability
+on:
+  push:
+    branches: [audit/layout-stability-20261206]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: baseline
+            sha: bb99b679d3ef83d822de051d7e678359443fdf88
+          - variant: candidate
+            sha: 315ce918850c17539df98a2e9c532a9ac384b68e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare isolated browser fixture
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/font-compare" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/font-compare/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Compare delayed font behavior in local guest session
+        env:
+          VARIANT: ${{ matrix.variant }}
+          PLAYWRIGHT_ENTRY: ${{ runner.temp }}/font-compare/node_modules/playwright/index.mjs
+        run: |
+          cat > .font-layout-comparison.mjs <<'JS'
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createPresentationServer} from './scripts/test-support/presentation-fixture.mjs';
+          const {chromium}=await import(process.env.PLAYWRIGHT_ENTRY);
+          const variant=process.env.VARIANT;
+          const css=readFileSync('src/App.css','utf8');
+          const fontUrl=css.match(/@import url\("(https:\/\/fonts\.googleapis\.com[^"]+)"/)?.[1];
+          assert(fontUrl,'expected Cairo stylesheet');
+          const mode=new URL(fontUrl).searchParams.get('display');
+          assert.equal(mode,variant==='baseline'?'swap':'optional');
+          const server=await createPresentationServer();
+          let browser;
+          try{
+            await server.listen();
+            const origin='http://127.0.0.1:'+server.httpServer.address().port;
+            browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+            for(const width of [390,1440]){
+              const values=[];
+              for(let run=1;run<=3;run++){
+                const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce',locale:'ar-JO'});
+                let fontRequests=0,fontResponses=0,cssOK=false;
+                await ctx.addInitScript(()=>{
+                  window.__layout={cls:0,sum:0,start:0,last:0,entries:[]};
+                  new PerformanceObserver(list=>{
+                    const a=window.__layout;
+                    for(const e of list.getEntries()){
+                      if(e.hadRecentInput)continue;
+                      if(!a.sum||e.startTime-a.last>=1000||e.startTime-a.start>=5000){a.start=e.startTime;a.sum=0;}
+                      a.last=e.startTime;a.sum+=e.value;a.cls=Math.max(a.cls,a.sum);
+                      a.entries.push({ms:Math.round(e.startTime),value:e.value,classes:(e.sources||[]).map(s=>s.node?.className).filter(s=>typeof s==='string')});
+                    }
+                  }).observe({type:'layout-shift',buffered:true});
+                });
+                await ctx.route('**/*',async route=>{
+                  const u=new URL(route.request().url());
+                  if(u.origin===origin){
+                    if(u.pathname==='/tests/fixtures/page-presentation.html'){
+                      const r=await route.fetch();
+                      const html=await r.text();
+                      return route.fulfill({response:r,body:html.replace('</head>','<link rel="stylesheet" href="'+fontUrl.replaceAll('&','&amp;')+'"></head>')});
+                    }
+                    return route.continue();
+                  }
+                  if(u.hostname==='fonts.googleapis.com'){
+                    const r=await route.fetch({timeout:10000});cssOK=r.ok();
+                    return route.fulfill({response:r});
+                  }
+                  if(u.hostname==='fonts.gstatic.com'){
+                    fontRequests++;
+                    const r=await route.fetch({timeout:10000});
+                    if(r.ok())fontResponses++;
+                    await new Promise(resolve=>setTimeout(resolve,1200));
+                    return route.fulfill({response:r}).catch(()=>{});
+                  }
+                  return route.abort('blockedbyclient');
+                });
+                const page=await ctx.newPage();
+                try{
+                  await page.goto(origin+'/tests/fixtures/page-presentation.html',{waitUntil:'domcontentloaded',timeout:30000});
+                  await page.locator('#ct-tour-heading').waitFor({state:'visible',timeout:18000});
+                  await page.waitForTimeout(3000);
+                  const data=await page.evaluate(()=>({cls:window.__layout.cls,entries:window.__layout.entries,overflow:document.documentElement.scrollWidth>innerWidth+1,visible:!!document.querySelector('#ct-tour-heading'),fonts:document.fonts.status}));
+                  console.log('FONT_COMPARISON '+JSON.stringify({variant,mode,width,run,fontRequests,fontResponses,cssOK,...data}));
+                  assert(cssOK&&fontRequests>0&&fontResponses>0,'font network fixture was not exercised');
+                  assert(!data.overflow&&data.visible,'tour layout unusable');
+                  values.push(data.cls);
+                  await page.getByRole('button',{name:/تخطي الجولة/}).click();
+                  await page.locator('.ct-site-shell').waitFor({state:'visible'});
+                }finally{await ctx.close();}
+              }
+              const median=values.sort((a,b)=>a-b)[1];
+              console.log('FONT_MEDIAN '+JSON.stringify({variant,mode,width,median,runs:3}));
+              if(variant==='candidate')assert(median<=0.1,'candidate exceeds layout-shift target');
+            }
+          }finally{await browser?.close();await server.close();}
+          JS
+          node .font-layout-comparison.mjs
