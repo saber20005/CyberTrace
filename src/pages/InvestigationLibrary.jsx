@@ -10,6 +10,7 @@ import { getBlackBoxLearningLink, getShareURL } from "../utils/routes";
 import { trackEvent } from "../utils/analytics";
 import { buildLearningPlan } from "../utils/learningPlan";
 import {curriculumLevels} from "../utils/curriculum.js";
+import {assessmentSummary} from "../utils/assessmentSummary.js";
 import { WORKSPACE_CASE_IDS } from "../data/investigationWorkspace.js";
 import "./InvestigationLibrary.css";
 
@@ -32,7 +33,7 @@ const suggestionLabels = {
   daily: "اقتراح اليوم",
 };
 
-function InvestigationLibrary({ embedded = false, browseState, onBrowseStateChange, onJourneys, onSettings, cases, onStart, onHome, onSoc, onPro, onCertificates, cloudSyncPanel, user, onAuth, onLogout, onBlackBoxLink, blackBoxEnabled, blackBoxConnected }) {
+function InvestigationLibrary({ embedded = false, browseState, onBrowseStateChange, onJourneys, onSettings, onVerified, cases, onStart, onHome, onSoc, onPro, onCertificates, cloudSyncPanel, user, onAuth, onLogout, onBlackBoxLink, blackBoxEnabled, blackBoxConnected }) {
   const [query, setQuery] = useState(browseState?.query || "");
   const [difficulty, setDifficulty] = useState(browseState?.difficulty || "all");
   const [category, setCategory] = useState(browseState?.category || "all");
@@ -71,6 +72,7 @@ function InvestigationLibrary({ embedded = false, browseState, onBrowseStateChan
 
   const completed = new Set(completedIds);
   const completedCount = cases.filter(c => completed.has(c.id)).length;
+  const assessment=assessmentSummary(cases,results,completedIds);
   const recordedResults = cases.map(c => results[c.id]).filter(Boolean);
   const attempts = recordedResults.reduce((sum, result) => sum + result.attempts, 0);
   const best = recordedResults.length ? Math.max(...recordedResults.map(result => result.bestScore)) : null;
@@ -126,6 +128,10 @@ function InvestigationLibrary({ embedded = false, browseState, onBrowseStateChan
           <div className="library-progress-meter"><span>{progress}% مكتمل</span><progress value={completedCount} max={cases.length || 1} aria-label="نسبة التحقيقات المكتملة" /></div>
           <p className="library-storage-note">تُحفظ نتائجك محليًا، ويمكنك تفعيل مزامنة CyberTrace السحابية من أعلى المكتبة لاستعادتها عبر الأجهزة.</p>
           <p className="library-storage-note" role="note">نقاط XP ودرجات التحقيقات الحالية تقدّم تدريبي يُحتسب من المتصفح، وليس نتائج موثقة من خادم مستقل. لا تُستخدم لإثبات مهارة أو إصدار شهادة رسمية.</p>
+        </section>
+        <section className="ct-curriculum" aria-labelledby="ct-assessment-title">
+          <h2 id="ct-assessment-title">سجل التقدم والتقييم</h2><p>الحفظ والمزامنة لا يحوّلان نتيجة المتصفح إلى درجة موثّقة. المصادر التالية مستقلة ولا تُجمع في نسبة كفاءة.</p>
+          <div className="ct-curriculum-grid ct-assessment-grid"><article data-assessment-source="historical"><h3>إكمال سابق دون درجة</h3><strong data-testid="assessment-historical">{assessment.historical}</strong><p>تحقيقات مكتملة دون نتيجة تفصيلية محفوظة؛ يمكن إعادتها لتسجيل نتيجة.</p></article><article data-assessment-source="local"><h3>نتائج تدريبية غير موثقة</h3><strong data-testid="assessment-scored">{assessment.scored}/{assessment.total}</strong><p>تحقيقات بنتيجة مسجّلة من المتصفح. درجات المحاكيات ومناوبات SOC مستقلة عن XP ونتائج التحقيقات.</p><button type="button" className="secondary-button" onClick={onSoc}>مناوبات SOC ←</button></article><article data-assessment-source="server"><h3>تقييم خادمي مستقل</h3><p>حالة السجل الموثق غير معروضة هنا؛ لا تُستنتج من XP أو الدرجات المحلية. تعتمد الإتاحة على إعداد الخدمة وحساب BLACKBOX المرتبط.</p>{onVerified&&<button type="button" className="secondary-button" onClick={onVerified}>حالة التقييم الخادمي ←</button>}<button type="button" className="secondary-button" onClick={onCertificates}>الإفادات والشهادات ←</button></article></div>
         </section>
         <section className="learning-plan" aria-labelledby="learning-plan-title">
           <div className="library-section-title"><div><p className="library-eyebrow">تعلّم بخطوة واضحة</p><h2 id="learning-plan-title">ما التحقيق المناسب لك الآن؟</h2></div></div>
