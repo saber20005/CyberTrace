@@ -424,7 +424,8 @@ function App() {
           <div className="ct-learning-hub-heading">
             <span>اختر مسارك</span>
             <h2 id="ct-learning-hub-title">التحقيق. الاستجابة. التطبيق.</h2>
-            <p>مسارات واضحة بدل التنقل بين صفحات منفصلة دون معرفة الخطوة التالية.</p>
+            <p>اختر التحقيقات لتحليل قضية، أو SOC للتدريب على الاستجابة، أو المسارات للتعلّم بالترتيب.</p>
+            <button type="button" className="secondary-button" onClick={()=>navigate({view:"labs"})}>مكتبة المختبرات — تدرب على مهارة محددة ←</button>
           </div>
           <div className="ct-learning-hub-grid">
             <article className="ct-learning-tile">
