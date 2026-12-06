@@ -172,13 +172,18 @@ try {
       await dock.getByRole("button", { name: "التحقيقات", exact: true }).click();
       await waitForView(page, "library", "#library-title");
       await assertShell(page, "التحقيقات");
-      await dock.getByRole("button", { name: "مناوبات SOC", exact: true }).click();
+      await dock.getByRole("button", { name: "المختبرات", exact: true }).click();
+      await waitForView(page, "labs", ".ct-labs-page h1");
+      await assertShell(page, "المختبرات");
+      await page.locator(".ct-labs-links").getByRole("button",{name:"مناوبات SOC",exact:true}).click();
       await waitForView(page, "soc", ".soc-heading h1");
-      await assertShell(page, "مناوبات SOC");
+      assert.equal(await dock.locator("[data-dock-view=labs]").getAttribute("data-section-active"),"true");
       await page.locator('.soc-shift-card').filter({ hasText: 'SOC-SHIFT-02' }).click();
       await page.waitForFunction(() => new URL(location.href).searchParams.get('shift') === 'SOC-SHIFT-02' && document.querySelector('.soc-heading')?.textContent.includes('SOC-SHIFT-02'));
       await page.goBack();
       await page.waitForFunction(() => document.querySelector('.soc-heading')?.textContent.includes('SOC-SHIFT-01'));
+      await page.goBack();
+      await waitForView(page, "labs", ".ct-labs-page h1");
       await page.goBack();
       await waitForView(page, "library", "#library-title");
       assert.equal(new URL(page.url()).searchParams.get("view"), "library", "browser Back restores the real route");
@@ -363,11 +368,11 @@ try {
       if (scenario === 'superseded') {
         await page.evaluate(() => {
           document.querySelector('.case-card[data-case-id="INC-0417"] .case-start').click();
-          document.querySelector('.ct-app-dock [data-dock-view="soc"]').click();
+          document.querySelector('.ct-app-dock [data-dock-view="labs"]').click();
         });
-        await waitForView(page, 'soc', '.soc-heading h1');
+        await waitForView(page, 'labs', '.ct-labs-page h1');
         await page.waitForFunction(() => !document.documentElement.dataset.ctTransition);
-        assert.equal(new URL(page.url()).searchParams.get('view'), 'soc', 'pending detail cannot replace a newer route');
+        assert.equal(new URL(page.url()).searchParams.get('view'), 'labs', 'pending detail cannot replace a newer route');
       } else {
         if (!direct) await page.locator('.case-card[data-case-id="INC-0417"] .case-start').click();
         await waitForView(page, 'investigation', '.inv-title');

@@ -66,3 +66,5 @@
 @media(prefers-reduced-motion:reduce) { .ct-search-dialog[open],.ct-app-dock * { animation:none!important;transition:none!important; } }
 html[data-ct-motion=reduce] .ct-search-dialog[open],html[data-ct-motion=reduce] .ct-app-dock * { animation:none!important;transition:none!important; }
 @media print { .ct-app-dock,.ct-discovery-search,.ct-search-dialog { display:none!important; } }
+
+.ct-app-dock button[data-section-active]{color:var(--ct-gold-bright);background:color-mix(in srgb,var(--ct-gold) 12%,transparent)}

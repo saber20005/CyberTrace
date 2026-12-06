@@ -5,7 +5,7 @@ const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 test('Home navbar groups route actions and does not lose the identity or logout flows', () => {
   const nav=read('../src/components/HomeNavbar.jsx');
-  for (const key of ['onLibrary','onSoc','onCertificates','onPro','onAuth','onLogout','onBlackBoxLink']) {
+  for (const key of ['onLibrary','onLabs','onOperations','onSoc','onCertificates','onPro','onAuth','onLogout','onBlackBoxLink']) {
     assert(nav.includes(key), key);
   }
   assert.match(nav,/className="nav-library ct-primary-route"/);
@@ -16,7 +16,10 @@ test('Home navbar groups route actions and does not lose the identity or logout 
   assert.match(nav,/XPBadge/);
   assert.match(nav,/مناوبات SOC/);
   assert.match(nav,/شهاداتي/);
-  assert.match(nav,/Suite Pro/);
+  assert.match(nav,/مكتبة المختبرات/);
+  assert.match(nav,/مركز العمليات الأمنية/);
+  assert.match(nav,/الإنجازات والعضوية/);
+  assert.match(nav,/onClick=\{\(\) => go\(onPro\)\}>الاشتراكات/);
   assert.match(nav,/عن المنصة/);
   assert.match(nav,/كيف تعمل/);
   assert.match(nav,/تسجيل الخروج/);

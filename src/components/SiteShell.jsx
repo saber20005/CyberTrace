@@ -30,6 +30,7 @@ export default function SiteShell({ view, children, ...navigation }) {
     {!focusMode && view !== "home" && <nav className="ct-page-breadcrumb" aria-label="مسار الصفحة">
       <button type="button" onClick={navigation.onHome}>الرئيسية</button><span aria-hidden="true">/</span>
       {["verify-certificate", "joint-certificate"].includes(view) && <><button type="button" onClick={navigation.onCertificates}>شهاداتي</button><span aria-hidden="true">/</span></>}
+      {["operations","soc","verified-soc"].includes(view) && <><button type="button" onClick={navigation.onLabs}>المختبرات</button><span aria-hidden="true">/</span></>}
       {view === "verified-soc" && <><button type="button" onClick={navigation.onSoc}>مناوبات SOC</button><span aria-hidden="true">/</span></>}
       <span aria-current="page">{currentLabel}</span>
     </nav>}

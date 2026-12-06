@@ -28,7 +28,7 @@ const DESTINATIONS = [
 
 // Search is an ephemeral view over public learning content. It never indexes
 // saved notes, identities, private results, or account/cloud data.
-export default function AppNavigation({ view, onHome, onLibrary, onSoc, onCertificates, onSearchNavigate, onSearchCase }) {
+export default function AppNavigation({ view, onHome, onLibrary, onLabs, onCertificates, onSearchNavigate, onSearchCase }) {
   const dialog = useRef(null);
   const input = useRef(null);
   const opener = useRef(null);
@@ -96,7 +96,7 @@ export default function AppNavigation({ view, onHome, onLibrary, onSoc, onCertif
     { view: "home", label: "الرئيسية", icon: "home", action: onHome },
     { view: "library", label: "التحقيقات", icon: "library", action: onLibrary },
     { view: "search", label: "البحث", icon: "search" },
-    { view: "soc", label: "مناوبات SOC", shortLabel: "SOC", icon: "soc", action: onSoc },
+    { view: "labs", label: "المختبرات", icon: "soc", action: onLabs },
     { view: "certificates", label: "الشهادات", icon: "certificates", action: onCertificates },
   ];
   return <>
@@ -111,6 +111,7 @@ export default function AppNavigation({ view, onHome, onLibrary, onSoc, onCertif
       {links.map(link => <button key={link.view} type="button" data-dock-view={link.view}
         className={link.view === "search" ? "ct-app-search-open" : undefined}
         aria-label={link.label} aria-current={view === link.view ? "page" : undefined}
+        data-section-active={link.view === "labs" && ["soc","operations","verified-soc"].includes(view) ? true : undefined}
         aria-haspopup={link.view === "search" ? "dialog" : undefined}
         aria-controls={link.view === "search" ? "ct-content-search" : undefined}
         onClick={event => { if (link.view === "search") open(event); else link.action?.(); }}>
