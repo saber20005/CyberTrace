@@ -303,7 +303,7 @@ function App() {
   }
 
   if (view === "library") {
-    return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ تحميل مكتبة التحقيقات..." />}><InvestigationLibrary embedded browseState={libraryBrowse} onBrowseStateChange={setLibraryBrowse} key={user?.uid ?? "guest"} cloudSyncPanel={cloudSyncPanel} cases={CASES} onCertificates={() => navigate({ view: "certificates" })} onStart={(caseData) => startInvestigation(caseData, "library")} onJourneys={() => navigate({ view: "journeys" })} onSettings={() => navigate({ view: "settings" })} onHome={goHome} onSoc={() => navigate({ view: "soc" })} onPro={() => navigate({ view: "pro" })}
+    return frame(<Suspense fallback={<LoadingScreen inline message="جارٍ تحميل مكتبة التحقيقات..." />}><InvestigationLibrary embedded onVerified={()=>navigate({view:"verified-soc"})} browseState={libraryBrowse} onBrowseStateChange={setLibraryBrowse} key={user?.uid ?? "guest"} cloudSyncPanel={cloudSyncPanel} cases={CASES} onCertificates={() => navigate({ view: "certificates" })} onStart={(caseData) => startInvestigation(caseData, "library")} onJourneys={() => navigate({ view: "journeys" })} onSettings={() => navigate({ view: "settings" })} onHome={goHome} onSoc={() => navigate({ view: "soc" })} onPro={() => navigate({ view: "pro" })}
         user={user} onAuth={() => navigate({ view: "auth" })} onLogout={handleLogout}
         onBlackBoxLink={blackBox.openLink} blackBoxEnabled={blackBox.status.enabled}
         blackBoxConnected={Boolean(blackBox.status.user)} /></Suspense>);

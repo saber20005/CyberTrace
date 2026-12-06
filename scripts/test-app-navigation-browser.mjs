@@ -312,6 +312,9 @@ try {
       for (const [owner, count] of [["presentation-a", "1"], ["presentation-b", "2"], [null, "0"]]) {
         await page.evaluate(owner => window.__pagePresentation.setUser(owner), owner);
         await page.waitForFunction(count => document.querySelector('[data-testid="completed-count"]')?.textContent.trim().startsWith(count), count);
+        await page.waitForFunction(count=>document.querySelector('[data-testid="assessment-historical"]')?.textContent===count,count);
+        assert.match(await page.getByTestId('assessment-scored').textContent(),/^0\/\d+$/);
+        assert.equal(await page.locator('[data-assessment-source="server"]').getByRole('button',{name:'حالة التقييم الخادمي ←',exact:true}).isVisible(),true);
       }
       assert.equal(await page.evaluate(() => localStorage.getItem("navigation-private-draft")), "PRIVATE_KEEP_EXACTLY");
       assert.equal(await page.evaluate(() => localStorage.getItem("cybertrace_completed_cases:v2:presentation-a")), '["INC-0417"]');
