@@ -33,7 +33,7 @@ try{
   };
   for(const theme of ["dark","light","midnight","gold"]){
    await page.evaluate(async theme=>{const p=await import('/src/utils/uiPreferences.js');const prefs={...p.DEFAULT_UI_PREFERENCES,theme,motion:"reduce",...(theme==="light"?{textSize:"xlarge",contrast:"high"}:{})};p.saveUIPreferences(prefs);p.applyUIPreferences(prefs);},theme);
-   for(const view of ["home","library","labs","journeys","soc","certificates","joint-certificate","verify-certificate","pro","verified-soc","settings","auth","admin"]){
+   for(const view of ["home","library","labs","journeys","soc","operations","certificates","joint-certificate","verify-certificate","pro","verified-soc","settings","auth","admin"]){
     await navigate(view);
     assert.equal(await page.locator('.ct-home-navbar').count(),1,view+' has one shared navigation');
     assert.equal(await page.locator('.ct-app-dock').count(),1,view+' has one persistent app dock');
@@ -48,6 +48,9 @@ try{
    }
   }
   await navigate('soc');
+  assert.equal(await page.locator('.soc-ops').count(),0,'guided shifts remain separate');
+  await page.getByRole('button',{name:'انتقل إلى مركز العمليات الأمنية الديناميكي ←',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('.ct-site-shell')?.dataset.ctView==='operations');
   const ops=page.locator('.soc-ops');
   await ops.getByRole('button',{name:'دخول مركز العمليات',exact:true}).click();
   assert.equal(await ops.getByTestId('ops-arrived').textContent(),'2');
