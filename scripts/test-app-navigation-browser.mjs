@@ -137,7 +137,9 @@ try {
       await page.locator("#ct-tour-heading").waitFor({ state: "visible" });
       assert.equal(await page.locator(".ct-app-dock:visible").count(), 0, "onboarding keeps its focused navigation");
       await page.getByRole("button", { name: /تخطي الجولة/ }).click();
-      await waitForView(page, "home", ".hero h1");
+      await waitForView(page, "home", "#ct-dashboard-title");
+      assert.equal(await page.getByTestId("dashboard-next").isVisible(),true);
+      assert.match(await page.getByTestId("dashboard-completed").textContent(),/^0\/\d+$/);
       await assertShell(page, "الرئيسية");
       await assertFits(page, "home at " + width);
 
