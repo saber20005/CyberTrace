@@ -73,3 +73,9 @@ test("training library has a stable shareable route without changing legacy dest
  assert.equal(readRoute("https://cybertracelab.dev/?view=pro").view,"pro");
  assert.equal(readRoute("https://cybertracelab.dev/?view=soc&shift=SOC-SHIFT-02").shiftId,"SOC-SHIFT-02");
 });
+
+test("operations is independent of the legacy shift routes",()=>{
+ assert.deepEqual(readRoute("https://cybertracelab.dev/?view=operations"),{view:"operations"});
+ assert.equal(getShareURL({view:"operations"}),"https://www.cybertracelab.dev/?view=operations");
+ assert.deepEqual(readRoute("https://cybertracelab.dev/?view=soc&shift=SOC-SHIFT-02"),{view:"soc",shiftId:"SOC-SHIFT-02"});
+});
