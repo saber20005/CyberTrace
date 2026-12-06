@@ -6,7 +6,7 @@ import "./SpotlightPreview.css";
 const STEPS = [
  {selector:'.ct-app-dock [data-dock-view="library"], .ct-home-navbar .ct-primary-route',title:"افتح مكتبة التحقيقات",description:"اضغط «التحقيقات» في الشريط الأصلي. سينقلك الضوء إلى الأدوات التي تستخدمها للبحث عن الأدلة."},
  {selector:'.library-filters input[type="search"]',title:"ابحث في ملفات الحوادث",description:"اضغط حقل البحث الحقيقي. يمكنك البحث لاحقًا برقم القضية أو نوع الحادثة؛ لا نفتح أي تحقيق ولا نغيّر نتيجته."},
- {selector:".ct-home-navbar .ct-more > summary",title:"افتح قائمة العمليات",description:"اضغط «المزيد» لترى الأدوات الإضافية، ثم اختر مناوبات SOC من القائمة."},
+ {selector:".ct-home-navbar .ct-more > summary",title:"افتح قائمة العمليات",description:"اضغط «الأقسام» لترى أدوات التدريب، ثم اختر مناوبات SOC من القائمة."},
  {selector:'[data-ct-spotlight="soc"]',title:"انتقل إلى مركز SOC",description:"اضغط «مناوبات SOC» لتصل إلى التنبيهات الفعلية للموقع. الجولة لا ترسل أي استجابة ولا تُسجّل درجات."}
 ];
 
@@ -111,7 +111,7 @@ export default function SpotlightPreview({view}){
     <div className="ct-sp-meta"><span>◉ CYBERTRACE / INVESTIGATION GUIDE</span><span>{finished?"COMPLETE":String(index+1).padStart(2,"0")+" / 04"}</span></div>
     <div className="ct-sp-progress"><i style={{width:(finished?100:(index+1)/STEPS.length*100)+"%"}}/></div>
     <h2 id="ct-sp-title">{finished?"اكتشفت طريقك في مركز التحقيق":STEPS[index].title}</h2>
-    <p>{finished?"انتقلت من البحث في مكتبة التحقيقات إلى مركز عمليات SOC داخل الصفحات الحقيقية. يمكنك متابعة التدريب الآن أو إعادة الجولة دون فقدان أي نتائج.":STEPS[index].description}</p>
+    <p>{finished?"انتقلت من البحث في مكتبة التحقيقات إلى مناوبات SOC الموجهة داخل الصفحات الحقيقية. يمكنك متابعة التدريب الآن أو إعادة الجولة دون فقدان أي نتائج.":STEPS[index].description}</p>
     {!finished&&<p className="ct-sp-instruction">{missing?"أفتح القسم المطلوب...":"اضغط على العنصر المضيء للانتقال إلى الخطوة التالية."}</p>}
     <div className="ct-sp-actions">
      <button type="button" ref={skipRef} onClick={stop}>{finished?"إغلاق الجولة":"تخطي الجولة"}</button>
