@@ -318,7 +318,7 @@ try {
         await page.locator('[data-ct-spotlight="soc"]').click();
         await page.getByText('اكتشفت طريقك في مركز التحقيق', { exact: true }).waitFor();
         await page.getByRole('button', { name: 'إغلاق الجولة', exact: true }).click();
-        await waitForView(page, 'labs', '.ct-labs-page h1');
+        await waitForView(page, 'soc', '.soc-heading h1');
       }
       assert.deepEqual(errors, []);
       assert.deepEqual(external, []);
@@ -370,7 +370,7 @@ try {
           document.querySelector('.case-card[data-case-id="INC-0417"] .case-start').click();
           document.querySelector('.ct-app-dock [data-dock-view="labs"]').click();
         });
-        await waitForView(page, 'soc', '.soc-heading h1');
+        await waitForView(page, 'labs', '.ct-labs-page h1');
         await page.waitForFunction(() => !document.documentElement.dataset.ctTransition);
         assert.equal(new URL(page.url()).searchParams.get('view'), 'labs', 'pending detail cannot replace a newer route');
       } else {
