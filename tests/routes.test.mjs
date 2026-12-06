@@ -65,3 +65,11 @@ test("welcome onboarding route is explicit and does not swallow deep links",()=>
   assert.equal(readRoute("https://cybertracelab.dev/?view=auth").view,"auth");
   assert.equal(readRoute("https://cybertracelab.dev/?view=verify-certificate").view,"verify-certificate");
 });
+
+test("training library has a stable shareable route without changing legacy destinations",()=>{
+ assert.deepEqual(readRoute("https://cybertracelab.dev/?view=labs"),{view:"labs"});
+ assert.equal(createRouteURL({view:"labs"},"https://cybertracelab.dev/?view=pro").searchParams.get("view"),"labs");
+ assert.equal(getShareURL({view:"labs"}),"https://www.cybertracelab.dev/?view=labs");
+ assert.equal(readRoute("https://cybertracelab.dev/?view=pro").view,"pro");
+ assert.equal(readRoute("https://cybertracelab.dev/?view=soc&shift=SOC-SHIFT-02").shiftId,"SOC-SHIFT-02");
+});
