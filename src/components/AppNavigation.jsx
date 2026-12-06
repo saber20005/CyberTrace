@@ -17,6 +17,7 @@ function Icon({ name, ...props }) {
 }
 
 const DESTINATIONS = [
+  {view:"operations",label:"مركز العمليات الأمنية",description:"إدارة حوادث ديناميكية واحتواء وتسليم المناوبة",icon:"soc"},
   {view:"labs",label:"مكتبة المختبرات",description:"محاكيات SIEM والتحقيق الجنائي والاستجابة للحوادث",icon:"library"},
   { view: "library", label: "مكتبة التحقيقات", description: "تصفّح الحالات واختر المهمة التالية", icon: "library" },
   { view: "journeys", label: "المسارات المشتركة", description: "رحلتك بين التحقيق والتدريب العملي", icon: "library" },
