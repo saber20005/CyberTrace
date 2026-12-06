@@ -1,0 +1,70 @@
+name: Public layout stability diagnosis
+on:
+  push:
+    branches: [audit/layout-stability-20261206]
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare isolated Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/layout-audit" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/layout-audit/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Record layout-shift sources without user data
+        run: |
+          cd "$RUNNER_TEMP/layout-audit"
+          cat > layout.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const median=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+          (async()=>{
+            const browser=await chromium.launch();
+            try{
+              for(const width of [390,1440]){
+                const results=[];
+                for(let run=1;run<=3;run++){
+                  const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390,deviceScaleFactor:1});
+                  await ctx.addInitScript(()=>{
+                    window.__layoutAudit={entries:[],cls:0,sessionValue:0,first:0,last:0};
+                    new PerformanceObserver(list=>{
+                      const a=window.__layoutAudit;
+                      for(const e of list.getEntries()){
+                        if(e.hadRecentInput)continue;
+                        if(a.sessionValue===0||e.startTime-a.last>=1000||e.startTime-a.first>=5000){
+                          a.first=e.startTime;a.sessionValue=0;
+                        }
+                        a.last=e.startTime;a.sessionValue+=e.value;a.cls=Math.max(a.cls,a.sessionValue);
+                        const rect=r=>({x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)});
+                        a.entries.push({ms:Math.round(e.startTime),value:e.value,sources:(e.sources||[]).map(s=>({
+                          tag:s.node?.nodeName||null,
+                          id:s.node?.id||null,
+                          classes:typeof s.node?.className==='string'?s.node.className.slice(0,160):null,
+                          from:rect(s.previousRect),to:rect(s.currentRect)
+                        }))});
+                      }
+                    }).observe({type:'layout-shift',buffered:true});
+                  });
+                  const page=await ctx.newPage();
+                  try{
+                    for(const visit of ['first','repeat']){
+                      const res=await page.goto('https://www.cybertracelab.dev/?view=home',{waitUntil:'domcontentloaded',timeout:30000});
+                      if(res.status()!==200)throw Error('HTTP '+res.status());
+                      await page.locator(':is(#ct-dashboard-title,#ct-tour-heading):visible').first().waitFor({timeout:18000});
+                      await page.waitForTimeout(3000);
+                      const data=await page.evaluate(()=>({cls:window.__layoutAudit.cls,entries:window.__layoutAudit.entries,fontStatus:document.fonts.status,dashboard:!!document.querySelector('#ct-dashboard-title'),tour:!!document.querySelector('#ct-tour-heading')}));
+                      results.push({visit,cls:data.cls});
+                      console.log('LAYOUT_DETAIL '+JSON.stringify({width,run,visit,...data}));
+                    }
+                  }finally{await ctx.close();}
+                }
+                for(const visit of ['first','repeat'])console.log('LAYOUT_MEDIAN '+JSON.stringify({width,visit,cls:median(results.filter(r=>r.visit===visit).map(r=>r.cls))}));
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error('LAYOUT_FAILED '+e.name+': '+e.message.slice(0,250));process.exitCode=1});
+          JS
+          node layout.cjs
