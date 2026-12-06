@@ -15,7 +15,7 @@ jobs:
           - variant: baseline
             sha: bb99b679d3ef83d822de051d7e678359443fdf88
           - variant: candidate
-            sha: 315ce918850c17539df98a2e9c532a9ac384b68e
+            sha: 191c674caa0c9aad2e0b745f8ca897120d6124fb
     steps:
       - uses: actions/checkout@v4
         with:
