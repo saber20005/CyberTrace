@@ -7,7 +7,7 @@ import "./HomeNavbar.css";
 // The visible home header is navigation only. Identity, training results and
 // subscriptions remain controlled by their existing Firebase controllers.
 export default function HomeNavbar({
-  user, onHome, onLibrary, onLabs, onSoc, onCertificates, onPro, onJourneys, active = "home",
+  user, onHome, onLibrary, onLabs, onOperations, onSoc, onCertificates, onPro, onJourneys, active = "home",
   onAuth, onLogout, onSettings, onTour, onBlackBoxLink, blackBoxEnabled, blackBoxConnected,
 }) {
   const more = useRef(null);
@@ -47,11 +47,12 @@ export default function HomeNavbar({
     </button>
     <div className="nav-right ct-nav-actions">
       <button type="button" className="nav-library ct-primary-route" aria-current={active === "library" ? "page" : undefined} onClick={() => go(onLibrary)}>التحقيقات</button>
-      <details className="ct-nav-dropdown ct-more" ref={more} data-active={["labs", "journeys", "soc", "certificates", "settings", "pro", "verified-soc", "verify-certificate", "joint-certificate"].includes(active) || undefined} onToggle={() => { if (more.current?.open && account.current) account.current.open = false; }}>
+      <details className="ct-nav-dropdown ct-more" ref={more} data-active={["labs", "operations", "journeys", "soc", "certificates", "settings", "pro", "verified-soc", "verify-certificate", "joint-certificate"].includes(active) || undefined} onToggle={() => { if (more.current?.open && account.current) account.current.open = false; }}>
         <summary aria-label="فتح قائمة المزيد من الأقسام" aria-haspopup="true">المزيد <span aria-hidden="true">⌄</span></summary>
         <div className="ct-nav-dropdown-panel" role="group" aria-label="أقسام CyberTrace">
           <button type="button" aria-current={active === "labs" ? "page" : undefined} onClick={() => go(onLabs)}>مكتبة المختبرات</button>
           <button type="button" aria-current={active === "journeys" ? "page" : undefined} onClick={() => go(onJourneys)}>المسارات المشتركة</button>
+          <button type="button" aria-current={active === "operations" ? "page" : undefined} onClick={() => go(onOperations)}>مركز العمليات الأمنية</button>
           <button type="button" data-ct-spotlight="soc" aria-current={active === "soc" ? "page" : undefined} onClick={() => go(onSoc)}>مناوبات SOC</button>
           <button type="button" aria-current={active === "certificates" ? "page" : undefined} onClick={() => go(onCertificates)}>شهاداتي</button>
           <button type="button" aria-current={active === "settings" ? "page" : undefined} onClick={() => go(onSettings)}>إعدادات العرض</button>
