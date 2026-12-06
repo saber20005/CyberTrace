@@ -7,7 +7,7 @@ import { getBlackBoxLearningLink } from "../utils/routes";
 import "./SiteShell.css";
 
 const PAGE_LABELS = Object.freeze({
-  library: "مكتبة التحقيقات", labs:"مكتبة المختبرات", journeys: "المسارات المشتركة", soc: "مناوبات SOC",
+  library: "مكتبة التحقيقات", labs:"مكتبة المختبرات", operations:"مركز العمليات الأمنية", journeys: "المسارات المشتركة", soc: "مناوبات SOC",
   "verified-soc": "التقييم الخادمي", certificates: "شهاداتي",
   "verify-certificate": "التحقق من شهادة", "joint-certificate": "نموذج الشهادة المشتركة",
   settings: "إعدادات العرض", auth: "الحساب", admin: "الإدارة", pro: "Suite Pro",
