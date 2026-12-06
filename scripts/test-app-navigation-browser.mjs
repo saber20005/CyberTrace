@@ -152,7 +152,9 @@ try {
       });
       await page.getByTestId('dashboard-next').filter({hasText:'متابعة التحقيق'}).waitFor();
       await page.getByTestId('dashboard-next').click();
-      await waitForView(page,'investigation','.inv-title');
+      await waitForView(page,'investigation','.inv-options');
+      assert.equal(new URL(page.url()).searchParams.get('case'),'INC-0417');
+      assert.equal(await page.locator('.inv-progress-step[aria-current="step"]').count(),1);
       await page.getByText('استُعيدت محاولتك غير المكتملة على هذا المتصفح.',{exact:true}).waitFor();
       await page.locator('.inv-back').click();
       await waitForView(page,'home','#ct-dashboard-title');
