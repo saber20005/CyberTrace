@@ -60,6 +60,7 @@ export function describePage(route, cases = []) {
       noindex: false,
     };
   }
+  if (route?.view === "labs") return {title:"مكتبة المختبرات | CyberTrace",description:"محاكيات مجانية للتحقيق الجنائي وتحليل السجلات والاستجابة للحوادث.",url:`${SITE_ORIGIN}/?view=labs`,noindex:false};
   if (route?.view === "library") {
     const count = Array.isArray(cases) ? cases.length : 0;
     return {
