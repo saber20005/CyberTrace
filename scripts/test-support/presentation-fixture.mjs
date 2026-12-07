@@ -11,7 +11,7 @@ const denied=async()=>{calls.push('authentication');throw Object.assign(new Erro
 export const createUserWithEmailAndPassword=denied,signInWithEmailAndPassword=denied,sendPasswordResetEmail=denied,updateProfile=denied,signInWithPopup=denied,getIdToken=denied;
 export class GoogleAuthProvider{setCustomParameters(){}}
 `;
-export async function createPresentationServer(){return createServer({server:{host:"127.0.0.1",port:0,strictPort:false},logLevel:"silent",plugins:[{
+export async function createPresentationServer({preserveFonts=false,root}={}){return createServer({...(root?{root}:{}),server:{host:"127.0.0.1",port:0,strictPort:false},logLevel:"silent",plugins:[{
  name:"local-presentation-boundary",enforce:"pre",
  transformIndexHtml:{order:"pre",handler(html){
   // Preserve real root/admin/reload URLs while keeping the test boundary on
@@ -20,7 +20,7 @@ export async function createPresentationServer(){return createServer({server:{ho
     .replace(/src=["']\/src\/main\.jsx["']/,'src="/tests/fixtures/page-presentation-entry.jsx"');
  }},
  transform(code,id){
-  if(id.replaceAll("\\","/").endsWith("/src/App.css"))return code.replace(/@import\s+url\(["']https:\/\/fonts\.googleapis\.com[^;]+;\s*/g,"");
+  if(!preserveFonts&&id.replaceAll("\\","/").endsWith("/src/App.css"))return code.replace(/@import\s+url\(["']https:\/\/fonts\.googleapis\.com[^;]+;\s*/g,"");
  },
  resolveId(id){if(id==="firebase/auth")return virtualAuth;},
  load(id){if(id===virtualAuth)return mockAuth;if(id.replaceAll("\\","/").endsWith("/src/blackbox/config.js"))return 'export const blackBoxConfig={enabled:false,firebase:{},providers:{email:false,google:false},emulators:null};';}
