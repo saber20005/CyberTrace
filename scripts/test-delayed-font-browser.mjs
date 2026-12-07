@@ -4,7 +4,7 @@ import process from 'node:process';
 import {readFile,writeFile} from 'node:fs/promises';
 import {createPresentationServer} from './test-support/presentation-fixture.mjs';
 const {chromium}=await import(process.env.CYBERTRACE_PLAYWRIGHT_MODULE||'playwright');
-const server=await createPresentationServer({preserveFonts:true});
+const server=await createPresentationServer({preserveFonts:true,root:process.cwd()});
 const font=await readFile('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf');
 let browser;const samples=[];
 try{
@@ -12,7 +12,7 @@ try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  for(const width of [390,1440])for(let repeat=0;repeat<3;repeat++){
   const context=await browser.newContext({viewport:{width,height:width===390?844:1000},reducedMotion:'reduce',serviceWorkers:'block'});
-  let cssHits=0,fontHits=0,policy='';const errors=[];
+  let cssHits=0,fontHits=0,policy='';const errors=[], failed=[],badResponses=[];
   await context.addInitScript(()=>{
    localStorage.setItem('cybertrace.first-visit-tour.v1','done');
    window.__fontMetrics={shifts:[],lcp:0};
@@ -33,6 +33,8 @@ try{
    return route.abort();
   });
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  page.on('requestfailed',req=>{if(req.url().startsWith(origin))failed.push({url:req.url(),reason:req.failure()?.errorText});});
+  page.on('response',res=>{if(res.url().startsWith(origin)&&res.status()>=400&&!res.url().includes('/_vercel/insights/'))badResponses.push({url:res.url(),status:res.status()});});
   try{
    await page.goto(origin+'/',{waitUntil:'domcontentloaded'});await page.locator('.ct-site-shell').waitFor();
    await page.locator('h1').first().waitFor();await page.waitForTimeout(2800);
@@ -44,7 +46,7 @@ try{
    assert.ok(cssHits>0&&fontHits>0,'delayed font path exercised');assert.deepEqual(errors,[]);assert.equal(metrics.overflow,false);
    samples.push({width,repeat,policy,cssHits,fontHits,...metrics});
    console.log('DELAYED_FONT_SAMPLE '+JSON.stringify(samples.at(-1)));
-  }finally{await context.close();}
+  }catch(error){console.error('DELAYED_FONT_FAILURE '+JSON.stringify({width,repeat,policy,cssHits,fontHits,errors,failed,badResponses,body:(await page.locator('body').innerText().catch(()=>'' )).slice(0,500)}));throw error;}finally{await context.close();}
  }
  await writeFile(process.env.CT_FONT_REPORT,JSON.stringify(samples,null,2));
 }finally{if(browser)await browser.close();await server.close();}

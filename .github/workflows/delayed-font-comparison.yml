@@ -26,8 +26,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Isolate baseline outside candidate Vite root
+        run: mv baseline "$RUNNER_TEMP/ct-font-baseline"
       - run: npm ci
-      - run: npm ci --prefix baseline
+      - run: npm ci --prefix "$RUNNER_TEMP/ct-font-baseline"
       - run: npm install --prefix /tmp/ct-font-driver --no-audit --no-fund --no-package-lock playwright@1.62.1
       - run: node /tmp/ct-font-driver/node_modules/playwright/cli.js install --with-deps chromium
       - run: sudo apt-get install -y fonts-dejavu-core
@@ -35,7 +37,7 @@ jobs:
         env:
           CYBERTRACE_PLAYWRIGHT_MODULE: /tmp/ct-font-driver/node_modules/playwright/index.mjs
         run: |
-          (cd baseline && CT_FONT_REPORT=/tmp/ct-font-before.json node ../scripts/test-delayed-font-browser.mjs)
+          (cd "$RUNNER_TEMP/ct-font-baseline" && CT_FONT_REPORT=/tmp/ct-font-before.json node "$GITHUB_WORKSPACE/scripts/test-delayed-font-browser.mjs")
           CT_FONT_REPORT=/tmp/ct-font-after.json node scripts/test-delayed-font-browser.mjs
           node --input-type=module - <<'JS'
           import assert from 'node:assert/strict';
@@ -45,7 +47,7 @@ jobs:
           const median=x=>x.sort((a,b)=>a-b)[1];
           for(const width of [390,1440]){
             const b=before.filter(r=>r.width===width),a=after.filter(r=>r.width===width);
-            assert.equal(b.length,3);assert.equal(a.length,3);assert(a.every(r=>r.policy==='optional'));
+            assert.equal(b.length,3);assert.equal(a.length,3);assert(b.every(r=>r.policy==='swap'));assert(a.every(r=>r.policy==='optional'));assert([...b,...a].every(r=>r.lcp>0));
             const clsBefore=median(b.map(r=>r.cls)),clsAfter=median(a.map(r=>r.cls));
             console.log(JSON.stringify({width,clsBefore,clsAfter,lcpBefore:median(b.map(r=>r.lcp)),lcpAfter:median(a.map(r=>r.lcp))}));
             assert(clsAfter<=0.1&&clsAfter<=clsBefore+0.02,'synthetic delayed-font CLS gate');

@@ -11,7 +11,7 @@ const denied=async()=>{calls.push('authentication');throw Object.assign(new Erro
 export const createUserWithEmailAndPassword=denied,signInWithEmailAndPassword=denied,sendPasswordResetEmail=denied,updateProfile=denied,signInWithPopup=denied,getIdToken=denied;
 export class GoogleAuthProvider{setCustomParameters(){}}
 `;
-export async function createPresentationServer({preserveFonts=false}={}){return createServer({server:{host:"127.0.0.1",port:0,strictPort:false},logLevel:"silent",plugins:[{
+export async function createPresentationServer({preserveFonts=false,root}={}){return createServer({...(root?{root}:{}),server:{host:"127.0.0.1",port:0,strictPort:false},logLevel:"silent",plugins:[{
  name:"local-presentation-boundary",enforce:"pre",
  transformIndexHtml:{order:"pre",handler(html){
   // Preserve real root/admin/reload URLs while keeping the test boundary on
