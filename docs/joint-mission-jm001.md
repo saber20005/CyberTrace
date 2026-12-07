@@ -13,3 +13,6 @@ Six ordered stages: brief, terminal, containment, evidence, analysis, report. On
 
 ## Evidence room draft
 The evidence module mirrors the existing PT-002 synthetic replay exactly, with stable E01–E07 IDs. The evidence/analysis portion grades selection, chronology and calibrated uncertainty (50 points maximum); written explanations, practical tools and final report are not automatically graded. No claim of full mission completion. CyberTrace exposes a session-only optional preview within existing journeys; closing it discards the attempt. No account, XP, certificate or cloud writes. Both branches require fresh CI and browser acceptance before release.
+
+## Manual evidence handoff
+The optional local room exports a versioned JSON packet containing only selected public IDs, timeline IDs and conclusion. User explicitly copies it to BLACKBOX for independent recalculation. No score, identity, private text or automatic session transfer. Essentials and full score are distinguished. No verified award, account writes or persistence.

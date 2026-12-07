@@ -67,6 +67,11 @@ try {
    await room.locator("textarea").fill("Synthetic training hypothesis; transfer outside the environment is not established.");
    await room.getByRole("button",{name:"راجع الأدلة والتحليل"}).click();
    assert.match(await room.locator(".ct-jm-result").innerText(),/50\s*\/\s*50/);
+   const packet=JSON.parse(await room.locator("#jm-answer-packet").inputValue());
+   assert.deepEqual(Object.keys(packet).sort(),["conclusion","selection","timeline","version"]);
+   assert.deepEqual(packet.timeline,["E01","E02","E03","E04","E05","E06","E07"]);
+   assert.equal(packet.version,"JM-001.answers.v1");
+   assert.equal(packet.conclusion,"suspected");
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"JM-001 fits viewport");
    await page.screenshot({path:artifacts+"/jm001-evidence-"+viewport.width+".png",fullPage:true});
    await room.getByRole("button",{name:"إزالة الأخير"}).click();

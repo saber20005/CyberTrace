@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {EVIDENCE_EVENTS,assessEvidence} from '../data/jointMissionEvidence.mjs';
+import {EVIDENCE_EVENTS,assessEvidence,exportEvidenceAnswers} from '../data/jointMissionEvidence.mjs';
 import {JOINT_MISSION} from '../data/jointMissionContract.mjs';
 import './JointMissionEvidence.css';
 
@@ -31,7 +31,7 @@ function EvidenceExercise(){
   <label className="ct-jm-field">فسّر فرضيتك وحدود الأدلة (مراجعة ذاتية، لا تدخل في الدرجة؛ لا تكتب معلومات شخصية)<textarea value={note} maxLength={1200} rows={4} onChange={e=>{setNote(e.target.value);clearResult();}}/></label>
   <details><summary>تلميح تدريجي</summary><p>قارن وقت تسجيل الدخول من الموقعين، وطلبات MFA المتكررة قبل التنزيل.</p><details><summary>تلميح إضافي</summary><p>يثبت السجل تنزيل ملف، لكنه لا يثبت وحده انتقاله إلى جهة خارجية.</p></details></details>
   <div className="ct-jm-controls"><button type="button" disabled={!note.trim()} onClick={()=>setResult(assessEvidence(selected,timeline,conclusion))}>راجع الأدلة والتحليل</button><button type="button" onClick={reset}>ابدأ من جديد</button></div>
-  {result&&<div role="status" className="ct-jm-result"><strong>مجموع جزئي تدريبي: <bdi>{result.subtotal} / 50</bdi></strong><p>الأدلة: {result.evidence}/25 · التحليل: {result.analysis}/25</p><p>{result.complete?'اكتملت معايير مراجعة الأدلة والتسلسل.':'راجع الأدلة الناقصة والتسلسل وحدود الاستنتاج.'} لا تمثل هذه الدرجة اجتياز المهمة الكاملة.</p><p>الأدلة الأساسية الناقصة: {result.missing} · {result.chronological?'الترتيب المدخل زمني':'يوجد خطأ في الترتيب'}</p></div>}
+  {result&&<div role="status" className="ct-jm-result"><strong>مجموع جزئي تدريبي: <bdi>{result.subtotal} / 50</bdi></strong><p>الأدلة: {result.evidence}/25 · التحليل: {result.analysis}/25</p><p>{result.complete?'اكتملت جميع معايير مراجعة الأدلة والتسلسل.':result.essentialComplete?'اجتزت معايير الأدلة الأساسية؛ يمكنك تحسين الدرجة.':'راجع الأدلة الأساسية والتسلسل وحدود الاستنتاج.'} لا تمثل هذه الدرجة اجتياز المهمة الكاملة.</p><p>الأدلة الكاملة الناقصة: {result.missing} · {result.chronological?'الترتيب المدخل زمني':'يوجد خطأ في الترتيب'}</p><p>لنقل إجابات هذا التمرين إلى غرفة عمليات BLACKBOX المفتوحة في تبويب آخر، انسخ الحزمة أدناه والصقها هناك. لا تحتوي على الملاحظات أو الدرجة أو بيانات الحساب.</p><label className="ct-jm-field">حزمة إجابات التدريب (غير موثّقة)<input id="jm-answer-packet" dir="ltr" readOnly value={exportEvidenceAnswers(selected,timeline,conclusion)} onFocus={e=>e.currentTarget.select()}/></label><a href="https://blackboxlab.dev/training-kit/joint-mission/index.html" target="_blank" rel="noopener noreferrer">فتح غرفة عمليات BLACKBOX (محاولة جديدة)</a></div>}
  </div>;
 }
 export default function JointMissionEvidence(){
