@@ -1,0 +1,59 @@
+name: CyberTrace delayed-font comparison
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/App.css'
+      - 'src/styles/**'
+      - 'scripts/test-delayed-font-browser.mjs'
+      - 'scripts/test-support/presentation-fixture.mjs'
+      - '.github/workflows/delayed-font-comparison.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm ci --prefix baseline
+      - run: npm install --prefix /tmp/ct-font-driver --no-audit --no-fund --no-package-lock playwright@1.62.1
+      - run: node /tmp/ct-font-driver/node_modules/playwright/cli.js install --with-deps chromium
+      - run: sudo apt-get install -y fonts-dejavu-core
+      - name: Measure baseline and candidate in fresh browser contexts
+        env:
+          CYBERTRACE_PLAYWRIGHT_MODULE: /tmp/ct-font-driver/node_modules/playwright/index.mjs
+        run: |
+          (cd baseline && CT_FONT_REPORT=/tmp/ct-font-before.json node ../scripts/test-delayed-font-browser.mjs)
+          CT_FONT_REPORT=/tmp/ct-font-after.json node scripts/test-delayed-font-browser.mjs
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const before=JSON.parse(readFileSync('/tmp/ct-font-before.json','utf8'));
+          const after=JSON.parse(readFileSync('/tmp/ct-font-after.json','utf8'));
+          const median=x=>x.sort((a,b)=>a-b)[1];
+          for(const width of [390,1440]){
+            const b=before.filter(r=>r.width===width),a=after.filter(r=>r.width===width);
+            assert.equal(b.length,3);assert.equal(a.length,3);assert(a.every(r=>r.policy==='optional'));
+            const clsBefore=median(b.map(r=>r.cls)),clsAfter=median(a.map(r=>r.cls));
+            console.log(JSON.stringify({width,clsBefore,clsAfter,lcpBefore:median(b.map(r=>r.lcp)),lcpAfter:median(a.map(r=>r.lcp))}));
+            assert(clsAfter<=0.1&&clsAfter<=clsBefore+0.02,'synthetic delayed-font CLS gate');
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: delayed-font-comparison
+          path: /tmp/ct-font-*.json
+          if-no-files-found: ignore
