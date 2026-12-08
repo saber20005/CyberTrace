@@ -40,3 +40,7 @@
 
 ## المرحلة القادمة
 تقسيم مكونات الواجهة الكبيرة تدريجيًا حسب المجال مع اختبار صارم للتقدم والمزامنة. لا تجرِ إعادة كتابة شاملة لمجرد أن أسماء الملفات كبيرة.
+
+
+## Smart Experience pilot
+`public/experience/` contains strictly public installation and offline-guide assets. `server/` is a server-only module boundary, outside `public/` and `src/`; the provider-neutral assistant contract has no HTTP route and remains disabled. Never import it from client code or copy it into build output. Future endpoint and quota/auth adapters require separate review.

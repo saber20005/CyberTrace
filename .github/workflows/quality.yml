@@ -43,6 +43,7 @@ jobs:
           node scripts/test-first-visit-tour-browser.mjs
           node scripts/test-page-presentation-browser.mjs
           node scripts/test-app-navigation-browser.mjs
+          node scripts/test-smart-experience-browser.mjs
           node scripts/test-home-navbar-browser.mjs
           node scripts/test-investigation-attempt-browser.mjs
           node scripts/test-certificate-progress-browser.mjs

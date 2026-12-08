@@ -11,6 +11,7 @@ import { useBlackBox } from "../blackbox/useBlackBox";
 import BlackBoxResult from "../blackbox/BlackBoxResult";
 import BlackBoxAccountButton from "../blackbox/BlackBoxAccountButton";
 import InvestigationWorkspace from "../components/InvestigationWorkspace";
+import ContextTutor from "../components/ContextTutor";
 import { getWorkspaceCase } from "../data/investigationWorkspace";
 import "./Investigation.css";
 
@@ -205,6 +206,7 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
                 </div>
 
                 <p className="inv-description">{caseData.brief}</p>
+                <ContextTutor key="incident" stage="incident" />
                 {hasAdvancedWorkspace && <p className="inv-accuracy">هذا التحقيق يتضمن مركز تحليل متقدمًا يضم {workspace.events.length} سجلًا متسلسلًا ودفتر فرضيات ومقارنة بين الأدلة المثبّتة. يظل نظام نقاطك الحالي دون تغيير.</p>}
 
                 <button className="primary-button" onClick={() => changeAttempt({ ...attempt, step: 1 })}>
@@ -232,6 +234,7 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
                   <InvestigationWorkspace caseId={caseData.id} syncUid={syncUid} />
                 </details>}
 
+                <ContextTutor key="evidence" stage="evidence" />
                 <p className="inv-accuracy" role="status">دقة تحليل الأدلة: {investigationScore}/100 · كل خيار دليل خاطئ مختلف −10 · الحد الأدنى 40</p>
                 <div className="inv-options">
                   {evidenceOptions.map((opt) => (
@@ -290,6 +293,7 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
                   <span className="yellow">!</span> {caseData.decisionQuestion}
                 </p>
 
+                <ContextTutor key="decision" stage="decision" />
                 <p className="inv-accuracy" role="status">تقييم الإجراء: من 0 إلى 40 نقطة حسب جودة القرار · الاختيار نهائي لهذه المحاولة</p>
                 <div className="inv-options">
                   {decisionOptions.map((d) => (

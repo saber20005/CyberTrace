@@ -31,7 +31,17 @@ try {
     const start = async () => { await page.getByRole("button", { name: /ابدأ التحليل/ }).click(); await page.locator("#evidence-task").waitFor(); };
     const inspect = () => page.evaluate(() => window.__attemptFixture.inspect());
     await page.goto(url + (width === 320 ? "?text=xlarge" : ""));
+    const tutor=page.locator('.ct-context-tutor');
+    await tutor.locator('summary').click();
+    await tutor.getByRole('button',{name:'تلميح متدرج',exact:true}).click();
+    assert.equal(await tutor.getAttribute('data-tutor-stage'),'incident');
+    const firstHint=await tutor.locator('.ct-tutor-answer').innerText();assert(firstHint.length>10);
+    const beforeTutor=await inspect();
     await start();
+    assert.equal(await tutor.getAttribute('data-tutor-stage'),'evidence');
+    assert.equal(await tutor.evaluate(n=>n.open),false);assert.equal(await tutor.locator('.ct-tutor-answer').textContent(),'');
+    await tutor.locator('summary').click();await tutor.getByRole('button',{name:'تلميح متدرج',exact:true}).click();assert.notEqual(await tutor.locator('.ct-tutor-answer').innerText(),firstHint);await tutor.locator('summary').click();
+    const afterTutor=await inspect();assert.equal(afterTutor.xp,beforeTutor.xp);assert.deepEqual(afterTutor.calls,beforeTutor.calls);
     assert((await page.locator("#evidence-task").boundingBox()).y < 600, "beginner task is visible before the optional workspace");
     assert.equal(await page.locator(".inv-workspace-disclosure").evaluate(node => node.open), false);
     assert.equal(await page.getByRole("region", { name: "السجل الأساسي للتحقيق" }).locator(".inv-log-line").count(), first.logLines.length);
@@ -52,6 +62,7 @@ try {
     await page.getByRole("button", { name: correct.label, exact: true }).click();
     await page.getByRole("button", { name: /تأكيد الاختيار/ }).click();
     await page.getByRole("button", { name: /المتابعة إلى القرار/ }).click();
+    assert.equal(await tutor.getAttribute('data-tutor-stage'),'decision');assert.equal(await tutor.locator('.ct-tutor-answer').textContent(),'');await tutor.locator('summary').click();await tutor.getByRole('button',{name:'راجع طريقتي',exact:true}).click();assert.match(await tutor.locator('.ct-tutor-answer').innerText(),/تبرير/);await tutor.locator('summary').click();
     await page.getByRole("button", { name: partial.label, exact: true }).click();
     const decisionOrder = await page.locator(".inv-options button").allTextContents();
     await page.reload();
@@ -62,6 +73,7 @@ try {
     assert.deepEqual((await inspect()).calls, []);
     await page.evaluate(() => window.__attemptFixture.setOwner("another-local-owner"));
     await step("01").waitFor();
+    assert.equal(await tutor.getAttribute('data-tutor-stage'),'incident');assert.equal(await tutor.locator('.ct-tutor-answer').textContent(),'');assert.equal(await tutor.evaluate(n=>n.open),false);
     await start();
     await page.locator(".inv-workspace-disclosure summary").click();
     assert.equal(await page.locator("#iw-notes").inputValue(), "");
