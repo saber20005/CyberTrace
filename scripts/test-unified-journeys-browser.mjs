@@ -52,6 +52,43 @@ try {
     assert.match(await response.text(),/SYNTHETIC TRAINING EVIDENCE/);
    }
 
+   // JM-001 is an optional, session-only evidence exercise. Do not write progress.
+   const room=page.locator(".ct-jm");
+   const beforeRoom=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+   await room.getByRole("button",{name:"فتح غرفة الأدلة التجريبية"}).click();
+   assert.equal(await room.locator(".ct-jm-event").count(),7);
+   for(const id of ["E01","E02","E03","E04","E05","E06","E07"]){
+    await room.locator(".ct-jm-event").filter({hasText:id}).locator("input").check();
+   }
+   for(const id of ["E01","E02","E03","E04","E05","E06","E07"]){
+    await room.getByRole("button",{name:"أضف "+id,exact:true}).click();
+   }
+   await room.locator("select").selectOption("suspected");
+   await room.locator("textarea").fill("Synthetic training hypothesis; transfer outside the environment is not established.");
+   await room.getByRole("button",{name:"راجع الأدلة والتحليل"}).click();
+   assert.match(await room.locator(".ct-jm-result").innerText(),/50\s*\/\s*50/);
+   const packet=JSON.parse(await room.locator("#jm-answer-packet").inputValue());
+   assert.deepEqual(Object.keys(packet).sort(),["conclusion","selection","timeline","version"]);
+   assert.deepEqual(packet.timeline,["E01","E02","E03","E04","E05","E06","E07"]);
+   assert.equal(packet.version,"JM-001.answers.v1");
+   assert.equal(packet.conclusion,"suspected");
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"JM-001 fits viewport");
+   await page.screenshot({path:artifacts+"/jm001-evidence-"+viewport.width+".png",fullPage:true});
+   await room.getByRole("button",{name:"إزالة الأخير"}).click();
+   assert.equal(await room.locator(".ct-jm-result").count(),0,"changing an answer invalidates stale review");
+   await room.getByRole("button",{name:"إغلاق المعاينة ومسح المحاولة"}).click();
+   await room.getByRole("button",{name:"فتح غرفة الأدلة التجريبية"}).click();
+   assert.equal(await room.locator("textarea").inputValue(),"");
+   assert.equal(await room.locator("input:checked").count(),0);
+   await room.locator("textarea").fill("synthetic-owner-boundary");
+   assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),beforeRoom,"JM-001 never writes local progress");
+   await page.evaluate(()=>window.__suiteFixture.setOwner("jm-fixture-owner"));
+   await room.getByRole("button",{name:"فتح غرفة الأدلة التجريبية"}).waitFor();
+   await room.getByRole("button",{name:"فتح غرفة الأدلة التجريبية"}).click();
+   assert.equal(await room.locator("textarea").inputValue(),"","owner switch clears the exercise");
+   await room.getByRole("button",{name:"إغلاق المعاينة ومسح المحاولة"}).click();
+   await page.evaluate(()=>window.__suiteFixture.setOwner(null));
+   console.log("PASS JM-001 evidence room "+viewport.width+"px: selection, chronological ordering, partial score, invalidation, reset, no local writes, owner switch");
    const challengePanel=page.locator('[data-purple-lab="PT-002"] .ct-challenge-panel');
    await challengePanel.locator("summary").click();
    assert.equal(await challengePanel.locator("form").count(),3);

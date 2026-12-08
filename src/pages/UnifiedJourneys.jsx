@@ -5,6 +5,7 @@ import {getCaseResults,getCompletedCaseIds} from "../utils/caseProgress.js";
 import {cyberJourneyProgress} from "../utils/suiteJourneyProgress.js";
 import {useBlackBox} from "../blackbox/useBlackBox.js";
 import PurpleTeamChallenges from "../components/PurpleTeamChallenges.jsx";
+import JointMissionEvidence from "../components/JointMissionEvidence.jsx";
 import {progressKey} from "../utils/progressScope.js";
 import "./UnifiedJourneys.css";
 
@@ -27,6 +28,7 @@ export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
    <div className="ct-suite-connection" role="status"><p>{remoteMessage}</p>{!bridge.status.user&&bridge.status.enabled&&<button type="button" onClick={bridge.openLink}>ربط حساب BLACKBOX</button>}{bridge.status.user&&["error","unknown"].includes(sample.remotePhase)&&<button type="button" onClick={bridge.retryPracticalProgress}>إعادة تحميل التقدم</button>}</div>
    <details className="ct-suite-provenance"><summary>مصدر التقدم وحدوده</summary><p>يعرض هذا المركز نتائج التدريب في حساب CyberTrace الحالي ومراحل حساب BLACKBOX الذي اخترت ربطه. يقرأ المركز نسخة تقدم حساب BLACKBOX ويستخدم حالة اكتمال المراحل؛ لا يعرض ملاحظات المختبر أو ينسخها إلى سجل التحقيقات. الإنجاز تدريبي غير موثّق خادميًا، والتحقيق لا يؤكّد تنفيذ المختبر العملي. روابط الخطوات لا تحمل بيانات حسابك أو نقاطه.</p></details>
   </section>
+  <JointMissionEvidence key={progressKey("jm001-preview")}/>
   <section className="ct-suite-intro" aria-label="مختبرات Purple Team">
    <span>BLACKBOX × CYBERTRACE 2.0 · LAB ENGINE</span>
    <h2>ساحة المختبرات المشتركة</h2>
