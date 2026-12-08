@@ -27,7 +27,7 @@ export default function WelcomeTour({onSkip,onHome,onLibrary,onSoc,onCertificate
   return <main className="ct-tour" dir="rtl" id="tour-main">
     <header className="ct-tour-header">
       <div className="ct-tour-brand"><img src={logo} alt="" /><div><strong>CYBERTRACE</strong><small>CASE ZERO / TRAINING SIMULATION</small></div></div>
-      <a className="ct-tour-compare" href="https://cybertracelab.dev/?view=welcome" target="_blank" rel="noopener noreferrer">قارن بالجولة المنشورة</a>
+      {import.meta.env?.DEV && <a className="ct-tour-compare" href="https://cybertracelab.dev/?view=welcome" target="_blank" rel="noopener noreferrer">قارن بالجولة المنشورة</a>}
       <button type="button" className="ct-tour-skip" onClick={onSkip}>تخطي الجولة <span aria-hidden="true">↗</span></button>
     </header>
     <div className="ct-tour-shell">
