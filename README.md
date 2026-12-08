@@ -44,6 +44,8 @@
 
 ## التشغيل المحلي
 
+ملفات تطبيق الويب القابل للتثبيت تُطوّر في [CyberTrace-App](https://github.com/saber20005/CyberTrace-app) وتُربط هنا كوحدة Git فرعية في `public/experience`. بعد تنزيل المستودع أو تحديثه، شغّل `git submodule update --init --recursive` لجلب نسخة التطبيق المثبّتة في إصدار الموقع.
+
 يتطلب المشروع Node.js المتوافق مع Vite 8 (الإصدار المستخدم في النشر: Node.js 24).
 
 ```sh
