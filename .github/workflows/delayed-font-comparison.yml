@@ -49,7 +49,8 @@ jobs:
           const median=x=>x.sort((a,b)=>a-b)[1];
           for(const width of [390,1440]){
             const b=before.filter(r=>r.width===width),a=after.filter(r=>r.width===width);
-            assert.equal(b.length,3);assert.equal(a.length,3);assert(b.every(r=>r.policy==='swap'));assert(a.every(r=>r.policy==='optional'));assert([...b,...a].every(r=>r.lcp>0));
+            assert.equal(b.length,3);assert.equal(a.length,3);
+            assert([...b,...a].every(r=>r.policy==='optional'&&r.lcp>0));
             const clsBefore=median(b.map(r=>r.cls)),clsAfter=median(a.map(r=>r.cls));
             console.log(JSON.stringify({width,clsBefore,clsAfter,lcpBefore:median(b.map(r=>r.lcp)),lcpAfter:median(a.map(r=>r.lcp))}));
             assert(clsAfter<=0.1&&clsAfter<=clsBefore+0.02,'synthetic delayed-font CLS gate');
