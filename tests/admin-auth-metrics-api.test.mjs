@@ -50,3 +50,13 @@ test('catalog and account aggregates require a current admin before and after sc
  disabled=false;validSince=String(authTime);assert.equal((await call(handler)).code,403);
  validSince='1999999999';removeDuringScan=true;result=await call(create());assert.equal(result.code,403);assert.equal(Object.hasOwn(result.body,'catalog'),false);
 });
+
+test('malformed headers never reach token verifier or upstream',async()=>{
+ let verifications=0;
+ const handler=makeAuthMetricsHandler({env:{},verify:async()=>{verifications++;throw Error('unexpected');},
+  fetcher:async()=>{throw Error('unexpected upstream');}});
+ for(const authorization of [['Bearer a.b.c'],'Bearer a.b.c\n','Bearer a..c','Bearer '+ 'a'.repeat(8193)+'.b.c']){
+  const res=mock();await handler({method:'GET',headers:{authorization}},res);assert.equal(res.code,401);
+ }
+ assert.equal(verifications,0);
+});
