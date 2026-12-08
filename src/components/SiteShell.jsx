@@ -35,7 +35,7 @@ export default function SiteShell({ view, children, ...navigation }) {
       <span aria-current="page">{currentLabel}</span>
     </nav>}
     <div id="ct-page-content" className="ct-page-content" data-route={view} key={view} tabIndex={-1} ref={content}>{children}</div>
-    {!focusMode && <footer className="ct-site-footer"><strong>CyberTrace</strong><span>تعلّم. حلّل. اتخذ القرار.</span><a href={getBlackBoxLearningLink().url} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("partner_click", { destination: "blackbox", context: view })}>التدريب العملي في BLACKBOX ↗</a><small>مساحة تدريب على تحليل الحوادث الأمنية</small></footer>}
+    {!focusMode && <footer className="ct-site-footer"><strong>CyberTrace</strong><span>تعلّم. حلّل. اتخذ القرار.</span><a href={getBlackBoxLearningLink().url} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("partner_click", { destination: "blackbox", context: view })}>التدريب العملي في BLACKBOX ↗</a><a href="/experience/index.html">تجربة التطبيق والتثبيت</a><small>مساحة تدريب على تحليل الحوادث الأمنية</small></footer>}
     {!focusMode && <SpotlightPreview view={view} />}
   </div>;
 }
