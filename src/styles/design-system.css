@@ -20,6 +20,7 @@
   --ct-width: 1240px;
   --ct-page-gutter: clamp(1rem, 4vw, 3rem);
   --ct-shadow: 0 10px 32px #00000014;
+  --ct-font-mono: "IBM Plex Mono", "Cairo", ui-monospace, monospace;
   --ct-font-body: 1rem;
   --ct-text-sm: .875rem;
   --ct-text-xs: .875rem;
@@ -35,7 +36,7 @@
   --ct-section-gap: 2rem;
   --ct-control-height: 2.75rem;
 }
-html { scroll-padding-top: 6rem; }
+html { scroll-padding-top: 6rem; scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
 body { background: var(--ct-bg); color: var(--ct-fg); }
 #root { min-width: 0; }
 :where(.ct-site-shell,.app,.library-page,.auth-screen,.inv-screen,.soc-page,.admin-page,.suite-pro-page,.ct-suite-page,.ct-studio) {

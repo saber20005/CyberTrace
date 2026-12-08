@@ -8,7 +8,7 @@ export default function SiemSimulator(){
  const toggle=id=>{setSelected(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id]);setResult(null);};
  return <section className="suite-pro-membership suite-ir" aria-labelledby="suite-siem-title">
   <span className="suite-pro-kicker">SIEM LAB · معاينة مجانية</span><h2 id="suite-siem-title">SIEM Simulator</h2>
-  <p>تحقق من تنبيه نقل بيانات مشبوه. اربط تسجيل الدخول والعمليات وDNS وProxy وتغييرات الهوية. اختر الأحداث الستة التي تشكل سلسلة الحادث، واستبعد النسخ الاحتياطي الطبيعي.</p>
+  <p>تحقق من تنبيه نقل بيانات مشبوه. اربط تسجيل الدخول والعمليات و<bdi>DNS</bdi> و<bdi>Proxy</bdi> وتغييرات الهوية. اختر الأحداث الستة التي تشكل سلسلة الحادث، واستبعد النسخ الاحتياطي الطبيعي.</p>
   {!started?<button type="button" className="suite-ir-action" onClick={reset}>فتح محطة SIEM</button>:<>
    <form onSubmit={e=>{e.preventDefault();search(query);}}>
     <label htmlFor="siem-query">استعلام محلي: كلمات بحث أو field=value (AND)</label>
