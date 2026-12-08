@@ -9,12 +9,13 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const failures = auditFirebaseRuleSources(root);
 const keepDirs = new Set([".github", "api", "docs", "public", "scripts", "security", "server", "src", "tests"]);
 const keepFiles = new Set([
-  ".gitignore", "README.md", "eslint.config.js", "index.html",
+  ".gitignore", ".gitmodules", "README.md", "eslint.config.js", "index.html",
   "package.json", "package-lock.json", "vercel.json", "vite.config.js",
 ]);
 const ignoredLocal = new Set([".git", ".vercel", "node_modules", "dist", "coverage"]);
 const required = [
   "index.html", "package.json", "vite.config.js", "vercel.json",
+  "public/experience/manifest.webmanifest",
   "src/App.jsx", "src/blackbox/backend.js", "src/utils/progressScope.js",
   "api/admin/summary.mjs", "security/firestore.current.rules",
   "docs/README.md", "docs/repository-map.md", "tests/routes.test.mjs",
