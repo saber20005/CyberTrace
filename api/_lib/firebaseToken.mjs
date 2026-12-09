@@ -9,6 +9,13 @@ const decode = value => {
   return JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
 };
 
+// Bound and validate the raw header before regex matching or JWT parsing.
+export function readBearerToken(value) {
+  if (typeof value !== "string" || value.length > 8199) return null;
+  const match = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(value);
+  return match && match[0] === value ? match[1] : null;
+}
+
 export async function verifyAdminToken(token, { now = Date.now(), fetchCerts = fetch } = {}) {
   if (typeof token !== "string" || token.length > 8192) throw new Error("Invalid token");
   const parts = token.split(".");

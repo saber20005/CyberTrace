@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { verifyAdminToken } from "../api/_lib/firebaseToken.mjs";
+import { verifyAdminToken, readBearerToken } from "../api/_lib/firebaseToken.mjs";
 import handler from "../api/admin/summary.mjs";
 
 test("rejects malformed and unsigned tokens", async () => {
@@ -62,4 +62,15 @@ test("rejects inconsistent signed Firebase token timestamps", async () => {
     await verifyAdminToken(make({}), { now, fetchCerts }),
     { uid: "uid1", admin: true },
   );
+});
+
+test("bearer parser rejects oversized, ambiguous and malformed headers", () => {
+  assert.equal(readBearerToken("Bearer a.b.c"), "a.b.c");
+  const maxToken = "a".repeat(8188) + ".b.c";
+  assert.equal(readBearerToken("Bearer " + maxToken), maxToken);
+  for (const value of [undefined, null, ["Bearer a.b.c"], 42,
+    "Bearer a.b.c\n", "Bearer a.b.c, Bearer d.e.f", "Bearer a..c",
+    "Bearer a.b.c.d", "Bearer " + maxToken + "x"]) {
+    assert.equal(readBearerToken(value), null);
+  }
 });

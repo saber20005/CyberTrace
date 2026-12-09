@@ -1,7 +1,7 @@
 import process from "node:process";
 import { Buffer } from "node:buffer";
 import { buildCatalogOverview } from "../_lib/adminCatalog.mjs";
-import { verifyAdminToken } from "../_lib/firebaseToken.mjs";
+import { verifyAdminToken, readBearerToken } from "../_lib/firebaseToken.mjs";
 import { readAuthAccountMetrics } from "../_lib/authMetrics.mjs";
 
 const PROJECT = "cybertrace-48ab0";
@@ -47,17 +47,17 @@ export function makeAuthMetricsHandler({env=process.env,fetcher=fetch,verify=ver
     res.setHeader("Vary","Authorization");
     res.setHeader("X-Content-Type-Options","nosniff");
     if (req.method !== "GET") {res.setHeader("Allow","GET");return res.status(405).json({error:"method_not_allowed"});}
-    const match = /^Bearer ([A-Za-z0-9._-]{1,8192})$/.exec(req.headers.authorization || "");
-    if (!match) return res.status(401).json({error:"unauthorized"});
+    const token = readBearerToken(req.headers?.authorization);
+    if (!token) return res.status(401).json({error:"unauthorized"});
     let identity;
-    try {identity=await verify(match[1]);} catch {return res.status(401).json({error:"unauthorized"});}
+    try {identity=await verify(token);} catch {return res.status(401).json({error:"unauthorized"});}
     if (identity.admin !== true) return res.status(403).json({error:"forbidden"});
     if (env.VERCEL_ENV !== "production" || env.ADMIN_AUTH_METRICS_ENABLED !== "true")
       return res.status(200).json({status:"data_source_not_configured",metrics:null});
     try {
       const credential = await accessToken(req.headers["x-vercel-oidc-token"],env,fetcher);
       const headers={Authorization:"Bearer "+credential,"Content-Type":"application/json"};
-      const authTime=JSON.parse(Buffer.from(match[1].split(".")[1],"base64url").toString("utf8")).auth_time;
+      const authTime=JSON.parse(Buffer.from(token.split(".")[1],"base64url").toString("utf8")).auth_time;
       async function currentAdmin(){
         const lookup=await json(API+"lookup?fields=users(localId,disabled,customAttributes,validSince)",{
           method:"POST",headers,body:JSON.stringify({localId:[identity.uid]})
