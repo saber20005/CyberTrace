@@ -7,7 +7,7 @@ import { auditFirebaseRuleSources } from "./firebase-rule-source-guard.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const failures = auditFirebaseRuleSources(root);
-const keepDirs = new Set([".github", ".specify", "specs", "api", "docs", "public", "scripts", "security", "server", "src", "tests"]);
+const keepDirs = new Set([".github", ".agents", ".specify", ".codex", "specs", "api", "docs", "public", "scripts", "security", "server", "src", "tests"]);
 const keepFiles = new Set([
   ".gitignore", ".gitmodules", "README.md", "AGENTS.md", "eslint.config.js", "index.html",
   "package.json", "package-lock.json", "vercel.json", "vite.config.js",

@@ -20,7 +20,16 @@ jobs:
       - run: npm run check:structure
       - run: npm run lint
       - run: npm test
+      - name: Seed isolated build-boundary fixtures
+        run: |
+          mkdir -p public/experience/.agents/sb-test public/experience/.specify/sb-test public/experience/.codex/sb-test public/experience/specs/sb-test public/experience/docs/engineering/sb-test
+          for path in .agents .specify .codex specs docs/engineering; do
+            printf 'CI fixture only\n' > "public/experience/$path/sb-test/fixture.txt"
+          done
+          if [ ! -e public/experience/AGENTS.md ]; then printf 'CI fixture only\n' > public/experience/AGENTS.md; fi
       - run: npm run build
+      - name: Verify development metadata is not in built public PWA
+        run: node scripts/check-experience-build-boundary.mjs
 
   journeys-browser:
     runs-on: ubuntu-latest
