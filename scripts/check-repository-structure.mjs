@@ -7,9 +7,9 @@ import { auditFirebaseRuleSources } from "./firebase-rule-source-guard.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const failures = auditFirebaseRuleSources(root);
-const keepDirs = new Set([".github", "api", "docs", "public", "scripts", "security", "server", "src", "tests"]);
+const keepDirs = new Set([".github", ".specify", "specs", "api", "docs", "public", "scripts", "security", "server", "src", "tests"]);
 const keepFiles = new Set([
-  ".gitignore", ".gitmodules", "README.md", "eslint.config.js", "index.html",
+  ".gitignore", ".gitmodules", "README.md", "AGENTS.md", "eslint.config.js", "index.html",
   "package.json", "package-lock.json", "vercel.json", "vite.config.js",
 ]);
 const ignoredLocal = new Set([".git", ".vercel", "node_modules", "dist", "coverage"]);
@@ -19,6 +19,7 @@ const required = [
   "src/App.jsx", "src/blackbox/backend.js", "src/utils/progressScope.js",
   "api/admin/summary.mjs", "security/firestore.current.rules",
   "docs/README.md", "docs/repository-map.md", "tests/routes.test.mjs",
+  "AGENTS.md", ".specify/memory/constitution.md", "docs/engineering/spec-kit.md",
 ];
 const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
   const next = join(dir, entry.name);
@@ -38,7 +39,7 @@ for (const leftover of ["src/assets/react.svg", "src/assets/vite.svg"])
   if (existsSync(file(leftover))) failures.push("Unused scaffold asset still present: " + leftover);
 
 // Check local links in all Markdown docs, not just README.
-const docs = [file("README.md"), ...walk(file("docs")).filter(path => path.endsWith(".md"))];
+const docs = [file("README.md"), file("AGENTS.md"), ...["docs", ".specify", "specs"].flatMap(dir => walk(file(dir)).filter(path => path.endsWith(".md")))];
 let checked = 0;
 for (const markdown of docs) {
   const source = readFileSync(markdown, "utf8");
