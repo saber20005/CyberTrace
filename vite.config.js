@@ -8,10 +8,12 @@ export default defineConfig({
   plugins: [
     react(),
     {
-      name: 'strip-experience-git-metadata',
+      name: 'strip-experience-development-metadata',
       apply: 'build',
       async writeBundle({ dir }) {
-        await rm(resolve(dir, 'experience/.git'), { force: true })
+        for (const path of ['.git', '.agents', '.specify', '.codex', 'specs', 'docs/engineering', 'AGENTS.md']) {
+          await rm(resolve(dir, 'experience', path), { force: true, recursive: true })
+        }
       },
     },
   ],
