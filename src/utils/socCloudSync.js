@@ -1,7 +1,8 @@
 import { doc, runTransaction } from "firebase/firestore";
-import { auth, db } from "../firebase.js";
+import { auth } from "../firebase.js";
+import { db } from "./firestoreClient.js";
 import { progressKey } from "./progressScope.js";
-import { cloudSyncEnabled } from "./cloudProgress.js";
+import { cloudSyncEnabled } from "./cloudSyncPreferences.js";
 import { planSocSync, knownSocShift, sameSocSession, readSocDocument } from "./socCloudModel.js";
 import { socSessionKey, normalizeSocSession } from "./socShiftSession.js";
 
