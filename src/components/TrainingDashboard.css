@@ -9,13 +9,13 @@
 .ct-dashboard-next button{margin-top:auto}
 .ct-dashboard-progress>strong{font-size:1.65rem;font-variant-numeric:tabular-nums}
 .ct-dashboard-progress progress{width:100%;accent-color:var(--ct-gold)}
-.ct-dashboard-focus button{max-width:100%;white-space:normal;min-height:44px}
+.ct-dashboard-focus button{max-width:100%;white-space:normal;min-height:var(--ct-control-height)}
 .ct-dashboard-dest-title{margin-block:1.5rem .6rem}
 .ct-dashboard-destinations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .ct-dashboard-destinations button{display:grid;gap:5px;text-align:start;padding:12px;min-height:86px;color:var(--ct-fg);background:var(--ct-bg-elevated);border:1px solid var(--ct-border);border-radius:var(--ct-radius);font:inherit;cursor:pointer}
 .ct-dashboard-destinations small{color:var(--ct-muted)}
 .ct-dashboard-destinations button span{color:var(--ct-gold)}
-.ct-training-dashboard button:focus-visible{outline:2px solid var(--ct-gold);outline-offset:3px}
+.ct-training-dashboard button:focus-visible{outline:var(--ct-ui-focus-width) solid var(--ct-gold);outline-offset:var(--ct-ui-focus-offset)}
 @media(max-width:760px){.ct-dashboard-focus{grid-template-columns:1fr}.ct-dashboard-destinations{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:340px){.ct-dashboard-destinations{grid-template-columns:1fr}}
 
@@ -23,14 +23,14 @@
 .ct-training-dashboard header {margin-block-end:1.25rem}
 .ct-dashboard-focus {gap:clamp(.75rem,2vw,1.25rem)}
 .ct-dashboard-focus article {box-shadow:none;min-width:0}
-.ct-dashboard-focus .ct-dashboard-next {border-inline-start:3px solid var(--ct-gold);gap:.75rem}
-.ct-dashboard-next h2 {font-size:clamp(1.35rem,2.6vw,2rem);line-height:1.55;font-weight:700}
-.ct-dashboard-next>span {font-size:.875rem}
+.ct-dashboard-focus .ct-dashboard-next {border-inline-start:3px solid var(--ct-gold);gap:var(--ct-space-2)}
+.ct-dashboard-next h2 {font-size:var(--ct-ui-task-title);line-height:1.5;font-weight:700}
+.ct-dashboard-next>span {font-size:var(--ct-text-sm)}
 .ct-dashboard-next .primary-button {box-shadow:none}
-.ct-dashboard-progress h2 {font-size:1.125rem;font-weight:600}
+.ct-dashboard-progress h2 {font-size:var(--ct-ui-section-title);font-weight:600}
 .ct-dashboard-progress>strong {font-size:clamp(1.75rem,3vw,2.25rem);line-height:1.35;color:var(--ct-fg)}
 .ct-dashboard-progress progress {height:.45rem}
-.ct-dashboard-dest-title {font-size:1.125rem;line-height:1.6}
+.ct-dashboard-dest-title {font-size:var(--ct-ui-section-title);line-height:1.6}
 .ct-dashboard-destinations button {gap:.375rem;box-shadow:none;min-height:6rem}
 .ct-dashboard-destinations button:hover {border-color:var(--ct-gold)}
 .ct-dashboard-destinations button strong {line-height:1.6}
