@@ -28,6 +28,7 @@ export default defineConfig({
           firestore: Object.keys(bundle[name].modules).some(id => id.replaceAll('\\', '/').includes('/@firebase/firestore/')),
         }));
         this.info('[initial-js-cost] ' + JSON.stringify({ files, bytes: files.reduce((n, f) => n + f.bytes, 0), gzipBytes: files.reduce((n, f) => n + f.gzipBytes, 0) }));
+        if (files.some(file => file.firestore)) this.error('Firestore must stay outside the static startup graph');
       },
     },
     {
