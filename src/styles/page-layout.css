@@ -128,9 +128,9 @@
 /* Distinguish task instructions, selectable evidence and secondary actions. */
 .ct-site-shell .ct-page-content .inv-screen .inv-question {font-size:1.0625rem;font-weight:700;line-height:1.8}
 .ct-site-shell .ct-page-content .inv-screen .inv-option {color:var(--ct-fg);font-size:.9375rem;overflow-wrap:anywhere}
-.ct-site-shell .ct-page-content .inv-screen .inv-option:focus-visible {outline:2px solid var(--ct-gold);outline-offset:3px}
-.ct-site-shell .ct-page-content .inv-screen .inv-log:focus-visible {outline:2px solid var(--ct-gold);outline-offset:3px}
-.ct-site-shell .ct-page-content .inv-screen .inv-restart-pending {font-size:.875rem;min-height:44px}
+.ct-site-shell .ct-page-content .inv-screen .inv-option:focus-visible {outline:var(--ct-ui-focus-width) solid var(--ct-gold);outline-offset:var(--ct-ui-focus-offset)}
+.ct-site-shell .ct-page-content .inv-screen .inv-log:focus-visible {outline:var(--ct-ui-focus-width) solid var(--ct-gold);outline-offset:var(--ct-ui-focus-offset)}
+.ct-site-shell .ct-page-content .inv-screen .inv-restart-pending {font-size:var(--ct-text-sm);min-height:var(--ct-control-height)}
 .ct-site-shell .ct-page-content .inv-screen .iw-event.selected {border-inline-start:3px solid var(--ct-gold)}
 .ct-site-shell .ct-page-content .inv-screen .iw-event-body strong {font-size:.9375rem;line-height:1.6}
 .ct-site-shell .ct-page-content .inv-screen .iw-event-body small {overflow-wrap:anywhere}
