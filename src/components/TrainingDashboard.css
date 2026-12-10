@@ -18,3 +18,24 @@
 .ct-training-dashboard button:focus-visible{outline:2px solid var(--ct-gold);outline-offset:3px}
 @media(max-width:760px){.ct-dashboard-focus{grid-template-columns:1fr}.ct-dashboard-destinations{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:340px){.ct-dashboard-destinations{grid-template-columns:1fr}}
+
+/* Focus the next investigation, then measured progress and secondary destinations. */
+.ct-training-dashboard header {margin-block-end:1.25rem}
+.ct-dashboard-focus {gap:clamp(.75rem,2vw,1.25rem)}
+.ct-dashboard-focus article {box-shadow:none;min-width:0}
+.ct-dashboard-focus .ct-dashboard-next {border-inline-start:3px solid var(--ct-gold);gap:.75rem}
+.ct-dashboard-next h2 {font-size:clamp(1.35rem,2.6vw,2rem);line-height:1.55;font-weight:700}
+.ct-dashboard-next>span {font-size:.875rem}
+.ct-dashboard-next .primary-button {box-shadow:none}
+.ct-dashboard-progress h2 {font-size:1.125rem;font-weight:600}
+.ct-dashboard-progress>strong {font-size:clamp(1.75rem,3vw,2.25rem);line-height:1.35;color:var(--ct-fg)}
+.ct-dashboard-progress progress {height:.45rem}
+.ct-dashboard-dest-title {font-size:1.125rem;line-height:1.6}
+.ct-dashboard-destinations button {gap:.375rem;box-shadow:none;min-height:6rem}
+.ct-dashboard-destinations button:hover {border-color:var(--ct-gold)}
+.ct-dashboard-destinations button strong {line-height:1.6}
+.ct-dashboard-destinations button small {line-height:1.7}
+@media(max-width:760px){
+ .ct-dashboard-next .primary-button {width:100%}
+ .ct-dashboard-focus article {padding:1rem}
+}
