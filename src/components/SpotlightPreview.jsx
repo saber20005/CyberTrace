@@ -23,29 +23,32 @@ export default function SpotlightPreview({view}){
  const [index,setIndex]=useState(0);
  const [geometry,setGeometry]=useState(null);
  const [missing,setMissing]=useState(false);
+ const [retry,setRetry]=useState(0);
  const panel=useRef(null),targetRef=useRef(null),skipRef=useRef(null),positionFrame=useRef(0);
+ const replayRef=useRef(null),advanceTimer=useRef(0);
  const finished=index>=STEPS.length;
- const stop=()=>{setActive(false);targetRef.current=null;};
- const restart=()=>{setIndex(0);setMissing(false);setActive(true);};
+ const stop=()=>{clearTimeout(advanceTimer.current);advanceTimer.current=0;setActive(false);targetRef.current=null;replayRef.current?.focus({preventScroll:true});};
+ const restart=()=>{clearTimeout(advanceTimer.current);advanceTimer.current=0;targetRef.current=null;setIndex(0);setMissing(false);setGeometry(null);setRetry(n=>n+1);setActive(true);};
  useEffect(()=>{if(active)skipRef.current?.focus({preventScroll:true});},[active]);
  useEffect(()=>{
   if(!enabled||!active||finished)return undefined;
   const update=()=>{
-   const target=[...document.querySelectorAll(STEPS[index].selector)].find(node=>node.getBoundingClientRect().width>0);
+   const target=[...document.querySelectorAll(STEPS[index].selector)].find(node=>{const r=node.getBoundingClientRect(),s=getComputedStyle(node);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";});
    const r=target?.getBoundingClientRect();
-   if(!target||!r||r.width<1||r.height<1){targetRef.current=null;setMissing(true);return;}
+   if(!target||!r||r.width<1||r.height<1){targetRef.current=null;setGeometry(null);setMissing(true);return;}
    const style=getComputedStyle(target);
-   if(style.display==="none"||style.visibility==="hidden"){targetRef.current=null;setMissing(true);return;}
+   if(style.display==="none"||style.visibility==="hidden"){targetRef.current=null;setGeometry(null);setMissing(true);return;}
    targetRef.current=target;
    const outOfView=r.bottom<0||r.top>innerHeight;
    if(outOfView)target.scrollIntoView({block:"center",behavior:"instant"});
    const b=target.getBoundingClientRect(),pad=7;
-   const w=Math.min(340,innerWidth-24),h=panel.current?.offsetHeight||230;
-   let x=innerWidth<720?(innerWidth-w)/2:b.left-w-24;
-   if(x<12)x=b.right+22;
-   x=Math.max(12,Math.min(innerWidth-w-12,x));
-   let y=innerWidth<720?(b.top>innerHeight/2?12:innerHeight-h-12):b.top+b.height/2-h/2;
-   y=Math.max(12,Math.min(innerHeight-h-12,y));
+   const w=panel.current?.offsetWidth||Math.min(340,innerWidth-24),h=panel.current?.offsetHeight||230;
+   const clamp=(v,max)=>Math.max(12,Math.min(Math.max(12,max),v));
+   const candidates=innerWidth<720
+    ? [[(innerWidth-w)/2,b.top-h-16],[(innerWidth-w)/2,b.bottom+16],[b.left-w-16,b.top],[b.right+16,b.top]]
+    : [[b.left-w-24,b.top+b.height/2-h/2],[b.right+24,b.top+b.height/2-h/2],[b.left,b.top-h-16],[b.left,b.bottom+16]];
+   const overlap=([x,y])=>Math.max(0,Math.min(x+w,b.right+pad)-Math.max(x,b.left-pad))*Math.max(0,Math.min(y+h,b.bottom+pad)-Math.max(y,b.top-pad));
+   const [x,y]=candidates.map(([x,y])=>[clamp(x,innerWidth-w-12),clamp(y,innerHeight-h-12)]).sort((a,b)=>overlap(a)-overlap(b))[0];
    // The original reference visibly rotates a rectangular lamp and casts a cone.
    // Aim the light at the actual interactive element; never intercept its click.
    const tx=b.left+b.width/2,ty=b.top+b.height/2;
@@ -71,12 +74,14 @@ export default function SpotlightPreview({view}){
   schedule();
   const watcher=new MutationObserver(schedule);
   const root=document.getElementById("root");
-  if(root)watcher.observe(root,{childList:true,subtree:true});
+  if(root)watcher.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["open","hidden"]});
+  const panelWatcher=typeof ResizeObserver==="function"?new ResizeObserver(schedule):null;
+  if(panel.current)panelWatcher?.observe(panel.current);
   window.addEventListener("resize",schedule);
   window.addEventListener("scroll",schedule,true);
-  return ()=>{watcher.disconnect();cancelAnimationFrame(positionFrame.current);
+  return ()=>{watcher.disconnect();panelWatcher?.disconnect();cancelAnimationFrame(positionFrame.current);
    window.removeEventListener("resize",schedule);window.removeEventListener("scroll",schedule,true);};
- },[enabled,active,index,view,finished]);
+ },[enabled,active,index,view,finished,retry]);
  useEffect(()=>{
   if(!enabled||!active)return undefined;
   const onClick=event=>{
@@ -84,21 +89,21 @@ export default function SpotlightPreview({view}){
    const target=targetRef.current;
    if(!finished&&target&&(target===event.target||target.contains(event.target))){
     // Navigation is performed by the original React event. Continue only after it fires.
-    window.setTimeout(()=>setIndex(value=>value===index?value+1:value),90);
+    if(!advanceTimer.current)advanceTimer.current=window.setTimeout(()=>{advanceTimer.current=0;setIndex(value=>value===index?value+1:value);},90);
     return;
    }
    event.preventDefault();event.stopImmediatePropagation();
   };
   const onKey=event=>{
-   if(event.key==="Escape"){event.preventDefault();event.stopPropagation();setActive(false);}
+   if(event.key==="Escape"){event.preventDefault();event.stopPropagation();stop();}
   };
   document.addEventListener("click",onClick,true);
   document.addEventListener("keydown",onKey,true);
-  return ()=>{document.removeEventListener("click",onClick,true);document.removeEventListener("keydown",onKey,true);};
+  return ()=>{clearTimeout(advanceTimer.current);advanceTimer.current=0;document.removeEventListener("click",onClick,true);document.removeEventListener("keydown",onKey,true);};
  },[enabled,active,index,finished]);
  if(!enabled)return null;
  return createPortal(<>
-  <button type="button" className="ct-sp-replay" onClick={restart}>◉ إعادة الجولة الضوئية</button>
+  <button type="button" ref={replayRef} className="ct-sp-replay" onClick={restart}>◉ إعادة الجولة الضوئية</button>
   {active&&<div className="ct-sp-overlay" dir="rtl" data-ct-spotlight-preview>
    {!finished&&!missing&&geometry&&<>
     <div className="ct-sp-hole" aria-hidden="true" style={{left:geometry.left,top:geometry.top,width:geometry.width,height:geometry.height}}/>
@@ -112,10 +117,13 @@ export default function SpotlightPreview({view}){
     <div className="ct-sp-progress"><i style={{width:(finished?100:(index+1)/STEPS.length*100)+"%"}}/></div>
     <h2 id="ct-sp-title">{finished?"اكتشفت طريقك في مركز التحقيق":STEPS[index].title}</h2>
     <p>{finished?"انتقلت من البحث في مكتبة التحقيقات إلى مناوبات SOC الموجهة داخل الصفحات الحقيقية. يمكنك متابعة التدريب الآن أو إعادة الجولة دون فقدان أي نتائج.":STEPS[index].description}</p>
-    {!finished&&<p className="ct-sp-instruction">{missing?"أفتح القسم المطلوب...":"اضغط على العنصر المضيء للانتقال إلى الخطوة التالية."}</p>}
+    {!finished&&<p className="ct-sp-instruction" role="status">{missing?"العنصر غير ظاهر الآن. أعد البحث أو ابدأ من جديد.":"اضغط على العنصر المضيء للانتقال إلى الخطوة التالية."}</p>}
     <div className="ct-sp-actions">
      <button type="button" ref={skipRef} onClick={stop}>{finished?"إغلاق الجولة":"تخطي الجولة"}</button>
-     {finished&&<button type="button" onClick={restart}>إعادة التجربة</button>}
+     {finished?<button type="button" onClick={restart}>إعادة التجربة</button>:<>
+      <button type="button" onClick={restart}>من البداية</button>
+      {missing?<button type="button" onClick={()=>setRetry(n=>n+1)}>إعادة البحث</button>:<button type="button" onClick={()=>targetRef.current?.focus({preventScroll:true})}>انتقل إلى العنصر</button>}
+     </>}
     </div>
     <small>عرض تجريبي • بدون كتابة في الحساب أو ملف التحقيق أو نتائج SOC</small>
    </section>
