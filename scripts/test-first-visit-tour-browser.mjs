@@ -84,6 +84,9 @@ try{
    assert.ok(torch.width>18,"lamp actually renders on phone and desktop");
    assert.match(torch.cone,/polygon/,"visible conical beam");
    const spotlight=page.locator("[data-ct-spotlight-preview]");
+   assert.equal(await page.locator(".ct-sp-replay").isVisible(),false,"replay hidden while guide active");
+   assert.equal(await spotlight.locator(".ct-sp-meta span:last-child").evaluate(el=>getComputedStyle(el).direction),"ltr","counter order stays correct in RTL");
+   if(viewport.width<720)assert.ok((await spotlight.locator(".ct-sp-panel").boundingBox()).height<=viewport.height*.4+2,"compact mobile card");
    const realTarget=page.locator(".ct-home-navbar .ct-primary-route");
    await spotlight.getByRole("button",{name:"انتقل إلى العنصر"}).click();
    assert.equal(await realTarget.evaluate(el=>document.activeElement===el),true,"guide focuses real target");
@@ -95,7 +98,7 @@ try{
    await page.locator(".ct-sp-lamp").waitFor({state:"visible"});
    await page.keyboard.press("Escape");
    await spotlight.waitFor({state:"hidden"});
-   assert.equal(await page.locator(".ct-sp-replay").evaluate(el=>document.activeElement===el),true,"Escape restores replay focus");
+   await page.waitForFunction(()=>document.activeElement===document.querySelector(".ct-sp-replay"));
    await page.locator(".ct-sp-replay").click();
    await page.locator(".ct-sp-lamp").waitFor({state:"visible"});
    await page.locator(".ct-home-navbar .ct-primary-route").click();
