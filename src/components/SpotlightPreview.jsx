@@ -4,10 +4,10 @@ import "./SpotlightPreview.css";
 
 // This demo lives on the real navigation surfaces but never changes progress or cases.
 const STEPS = [
- {selector:'.ct-app-dock [data-dock-view="library"], .ct-home-navbar .ct-primary-route',title:"افتح مكتبة التحقيقات",description:"اضغط «التحقيقات» في الشريط الأصلي. سينقلك الضوء إلى الأدوات التي تستخدمها للبحث عن الأدلة."},
- {selector:'.library-filters input[type="search"]',title:"ابحث في ملفات الحوادث",description:"اضغط حقل البحث الحقيقي. يمكنك البحث لاحقًا برقم القضية أو نوع الحادثة؛ لا نفتح أي تحقيق ولا نغيّر نتيجته."},
- {selector:".ct-home-navbar .ct-more > summary",title:"افتح قائمة العمليات",description:"اضغط «الأقسام» لترى أدوات التدريب، ثم اختر مناوبات SOC من القائمة."},
- {selector:'[data-ct-spotlight="soc"]',title:"انتقل إلى مركز SOC",description:"اضغط «مناوبات SOC» لتصل إلى التنبيهات الفعلية للموقع. الجولة لا ترسل أي استجابة ولا تُسجّل درجات."}
+ {selector:'.ct-app-dock [data-dock-view="library"], .ct-home-navbar .ct-primary-route',title:"افتح مكتبة التحقيقات",description:"اضغط «التحقيقات» في شريط التنقل."},
+ {selector:'.library-filters input[type="search"]',title:"ابحث في ملفات الحوادث",description:"اضغط حقل البحث لتتعرف إلى طريقة العثور على القضايا."},
+ {selector:".ct-home-navbar .ct-more > summary",title:"افتح قائمة العمليات",description:"افتح «الأقسام» لعرض أدوات التدريب."},
+ {selector:'[data-ct-spotlight="soc"]',title:"انتقل إلى مركز SOC",description:"اضغط «مناوبات SOC» لفتح مركز التنبيهات."}
 ];
 
 function previewRequested(){
@@ -27,7 +27,7 @@ export default function SpotlightPreview({view}){
  const panel=useRef(null),targetRef=useRef(null),skipRef=useRef(null),positionFrame=useRef(0);
  const replayRef=useRef(null),advanceTimer=useRef(0);
  const finished=index>=STEPS.length;
- const stop=()=>{clearTimeout(advanceTimer.current);advanceTimer.current=0;setActive(false);targetRef.current=null;replayRef.current?.focus({preventScroll:true});};
+ const stop=()=>{clearTimeout(advanceTimer.current);advanceTimer.current=0;setActive(false);targetRef.current=null;requestAnimationFrame(()=>replayRef.current?.focus({preventScroll:true}));};
  const restart=()=>{clearTimeout(advanceTimer.current);advanceTimer.current=0;targetRef.current=null;setIndex(0);setMissing(false);setGeometry(null);setRetry(n=>n+1);setActive(true);};
  useEffect(()=>{if(active)skipRef.current?.focus({preventScroll:true});},[active]);
  useEffect(()=>{
@@ -103,7 +103,7 @@ export default function SpotlightPreview({view}){
  },[enabled,active,index,finished]);
  if(!enabled)return null;
  return createPortal(<>
-  <button type="button" ref={replayRef} className="ct-sp-replay" onClick={restart}>◉ إعادة الجولة الضوئية</button>
+  <button type="button" ref={replayRef} className="ct-sp-replay" hidden={active} onClick={restart}>◉ إعادة الجولة الضوئية</button>
   {active&&<div className="ct-sp-overlay" dir="rtl" data-ct-spotlight-preview>
    {!finished&&!missing&&geometry&&<>
     <div className="ct-sp-hole" aria-hidden="true" style={{left:geometry.left,top:geometry.top,width:geometry.width,height:geometry.height}}/>
@@ -112,20 +112,20 @@ export default function SpotlightPreview({view}){
      <span className="ct-sp-lamp-grip"/><span className="ct-sp-lamp-head"/>
     </div>
    </>}
-   <section ref={panel} className="ct-sp-panel" role="dialog" aria-modal="false" aria-labelledby="ct-sp-title" style={finished?{left:"50%",top:"50%",transform:"translate(-50%,-50%)"}:geometry?{left:geometry.x,top:geometry.y}:{left:12,top:12}}>
-    <div className="ct-sp-meta"><span>◉ CYBERTRACE / INVESTIGATION GUIDE</span><span>{finished?"COMPLETE":String(index+1).padStart(2,"0")+" / 04"}</span></div>
+   <section ref={panel} className="ct-sp-panel" data-finished={finished||undefined} role="dialog" aria-modal="false" aria-labelledby="ct-sp-title" style={finished?{left:"50%",top:"50%",transform:"translate(-50%,-50%)"}:geometry?{left:geometry.x,top:geometry.y}:{left:12,top:12}}>
+    <div className="ct-sp-meta"><span>◉ CYBERTRACE / INVESTIGATION GUIDE</span><span dir="ltr">{finished?"تمت الجولة":String(index+1).padStart(2,"0")+" / 04"}</span></div>
     <div className="ct-sp-progress"><i style={{width:(finished?100:(index+1)/STEPS.length*100)+"%"}}/></div>
     <h2 id="ct-sp-title">{finished?"اكتشفت طريقك في مركز التحقيق":STEPS[index].title}</h2>
-    <p>{finished?"انتقلت من البحث في مكتبة التحقيقات إلى مناوبات SOC الموجهة داخل الصفحات الحقيقية. يمكنك متابعة التدريب الآن أو إعادة الجولة دون فقدان أي نتائج.":STEPS[index].description}</p>
-    {!finished&&<p className="ct-sp-instruction" role="status">{missing?"العنصر غير ظاهر الآن. أعد البحث أو ابدأ من جديد.":"اضغط على العنصر المضيء للانتقال إلى الخطوة التالية."}</p>}
+    <p>{finished?"أصبحت تعرف مكتبة التحقيقات ومناوبات SOC. تابع التدريب دون تغيير نتائجك.":STEPS[index].description}</p>
+    {!finished&&missing&&<p className="ct-sp-instruction" role="status">العنصر غير ظاهر الآن. أعد البحث أو ابدأ من جديد.</p>}
     <div className="ct-sp-actions">
      <button type="button" ref={skipRef} onClick={stop}>{finished?"إغلاق الجولة":"تخطي الجولة"}</button>
      {finished?<button type="button" onClick={restart}>إعادة التجربة</button>:<>
-      <button type="button" onClick={restart}>من البداية</button>
+      {missing&&<button type="button" onClick={restart}>من البداية</button>}
       {missing?<button type="button" onClick={()=>setRetry(n=>n+1)}>إعادة البحث</button>:<button type="button" onClick={()=>targetRef.current?.focus({preventScroll:true})}>انتقل إلى العنصر</button>}
      </>}
     </div>
-    <small>عرض تجريبي • بدون كتابة في الحساب أو ملف التحقيق أو نتائج SOC</small>
+    <small>جولة تجريبية • لا تغيّر نتائجك</small>
    </section>
   </div>}
  </>,document.body);
