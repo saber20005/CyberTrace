@@ -16,7 +16,7 @@ test("feedback is educational, not a score",()=>{
   assert.match(decisionText(1,"legitimate"),/قارن قرارك/);
 });
 test("isolated guest page has hidden feedback, no remote script or persistence",()=>{
-  const html=readFileSync(new URL("../public/demo/dec23/index.html",import.meta.url),"utf8");
+  const html=readFileSync(new URL("../public/demo/dec23/form.html",import.meta.url),"utf8");
   const js=readFileSync(new URL("../public/demo/dec23/exercise.mjs",import.meta.url),"utf8");
   assert.match(html,/id="feedback"[^>]*hidden/);
   assert.match(html,/id="done"[^>]*hidden/);
