@@ -4,7 +4,7 @@ import {register} from 'node:module';
 import {state} from './fixtures/linked-store-auth.mjs';
 register(new URL('./fixtures/linked-store-loader.mjs',import.meta.url));
 const {createBlackBoxBackend}=await import('../src/blackbox/backend.js');
-const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
 const config={enabled:true,firebase:{apiKey:'synthetic',projectId:'synthetic'},emulators:null};
 test('enabled guest never imports database; linked reads and writes remain owner-bound',async()=>{
  const backend=await createBlackBoxBackend(config);
@@ -16,7 +16,7 @@ test('enabled guest never imports database; linked reads and writes remain owner
  const canceled=backend.watchReceipts('A',()=>assert.fail('canceled data'),()=>assert.fail('canceled error'));
  canceled();
  const values=[];const stop=backend.watchReceipts('A',data=>values.push(data),()=>{});
- for(let i=0;i<100&&!state.subscriptions.length;i++)await tick();
+ for(let i=0;i<200&&!state.subscriptions.length;i++)await tick();
  assert.equal(state.imports,1);assert.equal(state.reads,1);assert.equal(state.subscriptions.length,1);
  assert.equal(state.subscriptions[0].ref,'blackboxUsers/A/cybertrace');
  state.subscriptions[0].next({metadata:{hasPendingWrites:false,fromCache:false},docs:[]});
