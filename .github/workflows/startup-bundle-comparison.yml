@@ -1,0 +1,68 @@
+name: CyberTrace startup bundle comparison
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'vite.config.js'
+      - 'package*.json'
+      - '.github/workflows/startup-bundle-comparison.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build identical configurations with locked dependencies
+        run: |
+          mv baseline "$RUNNER_TEMP/ct-startup-baseline"
+          npm ci --prefix "$RUNNER_TEMP/ct-startup-baseline"
+          npm ci
+          npm run build --prefix "$RUNNER_TEMP/ct-startup-baseline" -- --manifest
+          npm run build -- --manifest
+      - name: Compare static JavaScript graphs
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {gzipSync} from 'node:zlib';
+          function measure(dir) {
+            const manifest=JSON.parse(readFileSync(join(dir,'.vite/manifest.json'),'utf8'));
+            const seen=new Set(),files=new Set();
+            function visit(key) {
+              if(seen.has(key))return;
+              seen.add(key);
+              const item=manifest[key];
+              assert(item,'missing static import: '+key);
+              if(item.file.endsWith('.js'))files.add(item.file);
+              for(const dep of item.imports??[])visit(dep);
+            }
+            for(const [key,item] of Object.entries(manifest))if(item.isEntry)visit(key);
+            assert(files.size>0,'entry graph must contain JavaScript');
+            const rows=[...files].sort().map(file=>{
+              const bytes=readFileSync(join(dir,file));
+              return {file,bytes:bytes.length,gzipBytes:gzipSync(bytes).length};
+            });
+            return {files:rows,bytes:rows.reduce((n,r)=>n+r.bytes,0),gzipBytes:rows.reduce((n,r)=>n+r.gzipBytes,0)};
+          }
+          const before=measure(join(process.env.RUNNER_TEMP,'ct-startup-baseline','dist'));
+          const after=measure('dist');
+          console.log(JSON.stringify({before,after,gzipSaved:before.gzipBytes-after.gzipBytes},null,2));
+          // Bundle metric only; actual phone/network startup remains a separate acceptance gate.
+          assert(after.gzipBytes<=before.gzipBytes,'static entry gzip budget regressed');
+          JS
