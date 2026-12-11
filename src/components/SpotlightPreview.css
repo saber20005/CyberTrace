@@ -45,3 +45,28 @@
 .ct-sp-replay {min-height:44px}
 @media(max-width:720px){.ct-sp-panel {padding:.875rem;max-height:55dvh}}
 html[data-ct-motion="reduce"] :is(.ct-sp-hole,.ct-sp-lamp,.ct-sp-beam,.ct-sp-panel *) {transition:none!important;animation:none!important}
+
+/* Compact guide; reserve the dock and keep the directional light above the card. */
+.ct-sp-meta {font-size:11px;letter-spacing:0}
+.ct-sp-meta span:last-child {direction:ltr;unicode-bidi:isolate}
+.ct-sp-lamp {z-index:5}
+.ct-sp-replay {bottom:calc(7.5rem + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px)}
+.ct-sp-panel {background:#102a37;box-shadow:0 8px 28px #0006}
+.ct-sp-panel h2 {margin:0 0 .35rem;line-height:1.45}
+.ct-sp-panel p {margin:0 0 .5rem;line-height:1.65}
+.ct-sp-panel>small {margin-top:.5rem}
+.ct-sp-actions {margin-top:.5rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.ct-sp-actions button {min-width:0;padding:6px 8px;min-height:44px}
+.ct-sp-actions button:only-child {grid-column:1/-1}
+.ct-sp-panel[data-finished] .ct-sp-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:720px){
+ .ct-sp-panel {width:min(340px,calc(100vw - 20px));padding:12px;max-height:40dvh;border-radius:12px}
+ .ct-sp-panel h2 {font-size:1rem}
+ .ct-sp-panel p {font-size:.8125rem}
+ .ct-sp-panel>small {font-size:.6875rem}
+ .ct-sp-progress {margin:6px 0 8px}
+ .ct-sp-meta {font-size:10px}
+ .ct-sp-actions button {font-size:.75rem}
+}
+
+.ct-sp-replay[hidden]{display:none!important}
