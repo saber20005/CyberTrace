@@ -48,7 +48,7 @@ export default function SpotlightPreview({view}){
     ? [[(innerWidth-w)/2,b.top-h-16],[(innerWidth-w)/2,b.bottom+16],[b.left-w-16,b.top],[b.right+16,b.top]]
     : [[b.left-w-24,b.top+b.height/2-h/2],[b.right+24,b.top+b.height/2-h/2],[b.left,b.top-h-16],[b.left,b.bottom+16]];
    const overlap=([x,y])=>Math.max(0,Math.min(x+w,b.right+pad)-Math.max(x,b.left-pad))*Math.max(0,Math.min(y+h,b.bottom+pad)-Math.max(y,b.top-pad));
-   const [x,y]=candidates.map(([x,y])=>[clamp(x,innerWidth-w-12),clamp(y,innerHeight-h-12)]).sort((a,b)=>overlap(a)-overlap(b))[0];
+
    // The original reference visibly rotates a rectangular lamp and casts a cone.
    // Aim the light at the actual interactive element; never intercept its click.
    const tx=b.left+b.width/2,ty=b.top+b.height/2;
@@ -64,6 +64,10 @@ export default function SpotlightPreview({view}){
    const beamX=lampX+Math.cos(angle)*29,beamY=lampY+Math.sin(angle)*29;
    const beamLength=Math.max(26,Math.hypot(tx-beamX,ty-beamY));
    const beamHeight=socOnPhone?Math.min(110,Math.max(72,b.height*1.6)):Math.min(205,Math.max(84,b.width*.85+72));
+   if(innerWidth<720)candidates.push([(innerWidth-w)/2,12],[(innerWidth-w)/2,innerHeight-h-12]);
+   const lampOverlap=([x,y])=>Math.max(0,Math.min(x+w,lampX+36)-Math.max(x,lampX-36))*Math.max(0,Math.min(y+h,lampY+36)-Math.max(y,lampY-36));
+   const score=point=>overlap(point)*100+lampOverlap(point);
+   const [x,y]=candidates.map(([x,y])=>[clamp(x,innerWidth-w-12),clamp(y,innerHeight-h-12)]).sort((a,b)=>score(a)-score(b))[0];
    const next={x,y,left:Math.max(3,b.left-pad),top:Math.max(3,b.top-pad),
     width:Math.min(innerWidth-6,b.width+2*pad),height:Math.min(innerHeight-6,b.height+2*pad),
     lampX,lampY,beamX,beamY,beamLength,beamHeight,angleDeg};
