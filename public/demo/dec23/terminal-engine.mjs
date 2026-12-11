@@ -9,7 +9,7 @@ export function createInvestigation(){
   const brief=()=>cases[index].title+"\n"+cases[index].context+"\nتنبيه: فشلان في المصادقة ثم نجاح. افحص السجلين قبل الحكم.";
   const help="brief — المهمة\nls — ملفات الأدلة\ncat auth.log / cat context.log — قراءة\ngrep FAILED auth.log — بحث حرفي\ninspect 1 — مراجعة سطر مفحوص\nevidence 1 — تثبيت سطر مفحوص\nnote supports <نص> — ماذا يدعم الدليل؟\nnote limits <نص> — ماذا لا يثبت؟\ndecide <legitimate|suspect|uncertain> — القرار\nsubmit — التسليم والتفسير\nnext — متابعة\nhint — تلميح\nstatus — التقدم\nreport — التقرير النهائي\nclear — مسح الشاشة\nreset — البدء من جديد";
   return {state,run(raw){
-    if(typeof raw!=="string"||raw.length>560||/[\r\n\u0000]/.test(raw))return result("أمر غير صالح.");
+    if(typeof raw!=="string"||raw.length>560||(/[\r\n]/.test(raw)||raw.includes("\0")))return result("أمر غير صالح.");
     const input=raw.trim();if(!input)return result();
     const m=input.match(/^(\S+)(?:\s+([\s\S]*))?$/),cmd=m[1],arg=(m[2]||"").trim();
     if(cmd==="note"){
