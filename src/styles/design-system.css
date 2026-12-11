@@ -35,6 +35,11 @@
   --ct-card-padding: clamp(1.125rem, 2.5vw, 1.75rem);
   --ct-section-gap: 2rem;
   --ct-control-height: 2.75rem;
+  /* Suite interaction rhythm; brand palette and font family remain independent. */
+  --ct-ui-section-title: 1.125rem;
+  --ct-ui-task-title: clamp(1.5rem, 2.8vw, 2rem);
+  --ct-ui-focus-offset: 3px;
+  --ct-ui-focus-width: 2px;
 }
 html { scroll-padding-top: 6rem; scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
 body { background: var(--ct-bg); color: var(--ct-fg); }
