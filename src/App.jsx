@@ -329,11 +329,11 @@ function App() {
         <TrainingDashboard cases={CASES} onStart={item=>startInvestigation(item,"home","dashboard")} onLibrary={goLibrary} onLabs={()=>navigate({view:"labs"})} onSoc={()=>navigate({view:"soc"})} onJourneys={()=>navigate({view:"journeys"})} onCertificates={()=>navigate({view:"certificates"})}/>
         <section className="ct-learning-hub" aria-label="دليل المنصة">
           <details id="about"><summary>عن CyberTrace</summary><p>منصة تدريب عربية على التحقيق في الحوادث الأمنية باستخدام سجلات وأدلة اصطناعية. النتائج التعليمية المحلية لا تمثل شهادات مهنية موثقة.</p></details>
-          <details id="how"><summary>كيف أبدأ التدريب؟</summary><p>ابدأ بالتحقيق المقترح، اقرأ الحادثة، افحص الأدلة، واتخذ القرار. استخدم المختبرات لتطبيق مهارة محددة، والمسارات المشتركة للتعلم بالترتيب.</p></details>
+          <details id="how"><summary>كيف أبدأ التدريب؟</summary><p>افحص الأدلة واتخذ القرار. تدرّب في المختبرات أو اتبع المسارات المشتركة.</p></details>
         </section>
         <section className="launch-partner" aria-labelledby="partner-title">
           <h2 id="partner-title">من تحليل الحادثة إلى تنظيم التدريب</h2>
-          <p>واصل رحلتك في BlackBox-Lab: مسارات تدريب عملية، وملاحظات محفوظة، وتقارير تجمع ما تعلّمته.</p>
+          <p>تدريب عملي ومسارات وملاحظات وتقارير في BLACKBOX Lab.</p>
           <a href={partner.url} target="_blank" rel="noopener" onClick={() => trackEvent("partner_click", { destination: "blackbox", context: "home" })}>{partner.label} ↗</a>
           <small>تعليمات المختبر والأدوات تُنفّذ في بيئتك المحلية.</small>
         </section>
