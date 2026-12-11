@@ -1,7 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC4ZcRoXRXA_jFRtR7ziy8pOOxZwyY7tY8",
@@ -13,7 +12,7 @@ const firebaseConfig = {
   measurementId: "G-B9KJQGYNY9",
 };
 
-const app = initializeApp(firebaseConfig);
+export const app = initializeApp(firebaseConfig);
 
 // Register the Enterprise provider before Auth or Firestore is initialized.
 // Keep unconfigured builds usable while enforcement remains disabled.
@@ -25,4 +24,3 @@ export const appCheck = appCheckSiteKey && typeof window !== "undefined"
     })
   : null;
 export const auth = getAuth(app);
-export const db = getFirestore(app);

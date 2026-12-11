@@ -1,12 +1,14 @@
 import { doc, getDocFromServer, onSnapshot, runTransaction } from "firebase/firestore";
-import { db, auth } from "../firebase.js";
+import { auth } from "../firebase.js";
+import { db } from "./firestoreClient.js";
+import { cloudSyncEnabled } from "./cloudSyncPreferences.js";
+export { cloudSyncEnabled, enableCloudSync } from "./cloudSyncPreferences.js";
 import { getCaseResults, getCompletedCaseIds } from "./caseProgress.js";
 import { getXP } from "./xp.js";
 import { progressKey } from "./progressScope.js";
 import { mergeCloudProgress, needsCloudWrite } from "./cloudProgressModel.js";
 export { mergeCloudProgress } from "./cloudProgressModel.js";
 
-const KEY = "cybertrace_cloud_sync_opt_in";
 function localSnapshot() { return { results: getCaseResults(), completed: getCompletedCaseIds(), xp: getXP() }; }
 function storeLocal(data) {
   const current = localSnapshot();
@@ -24,13 +26,6 @@ function storeLocal(data) {
     window.dispatchEvent(new Event("cybertrace-progress-synced"));
     return true;
   } catch { throw new Error("تعذّر حفظ النسخة السحابية محليًا؛ لم تُحذف بياناتك."); }
-}
-export function cloudSyncEnabled(uid) {
-  try { return localStorage.getItem(KEY + ":" + encodeURIComponent(uid)) === "yes"; } catch { return false; }
-}
-export function enableCloudSync(uid) {
-  if (!auth.currentUser || auth.currentUser.uid !== uid) throw new Error("تغيّر الحساب.");
-  localStorage.setItem(KEY + ":" + encodeURIComponent(uid), "yes");
 }
 export function startCloudSync(uid, onStatus) {
   if (!uid || !cloudSyncEnabled(uid)) return () => {};

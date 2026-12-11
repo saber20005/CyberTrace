@@ -1,7 +1,8 @@
 import { doc, runTransaction } from "firebase/firestore";
-import { auth, db } from "../firebase.js";
+import { auth } from "../firebase.js";
+import { db } from "./firestoreClient.js";
 import { progressKey } from "./progressScope.js";
-import { cloudSyncEnabled } from "./cloudProgress.js";
+import { cloudSyncEnabled } from "./cloudSyncPreferences.js";
 import { getCaseResults } from "./caseProgress.js";
 import { pendingAttemptKey, readPendingEnvelope } from "./pendingInvestigation.js";
 import { planPendingSync } from "./pendingCloudModel.js";

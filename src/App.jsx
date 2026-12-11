@@ -42,7 +42,8 @@ import { auth } from "./firebase";
 import { setProgressOwner, legacyProgressNeedsImport, importLegacyProgress } from "./utils/progressScope";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { observeAuthStartup } from "./utils/authStartup.js";
-import { startCloudSync, enableCloudSync, cloudSyncEnabled } from "./utils/cloudProgress";
+import { enableCloudSync, cloudSyncEnabled } from "./utils/cloudSyncPreferences.js";
+import { deferCloudSync } from "./utils/deferredCloudSync.js";
 import { nextSyncVerified, showSyncPrompt } from "./utils/cloudSyncPresentation.js";
 import { subscribeProgressRefresh } from "./utils/progressRefresh.js";
 import { useBlackBox } from "./blackbox/useBlackBox";
@@ -119,14 +120,23 @@ function App() {
   useEffect(() => {
     syncNowRef.current = null;
     if (!user || !syncEnabled) return undefined;
-    const stop = startCloudSync(user.uid, (message, result = {}) => {
-      setSyncStatus(message);
-      setSyncVerified(previous => nextSyncVerified(previous, result));
+    const uid = user.uid;
+    const deferred = deferCloudSync({
+      load: () => import("./utils/cloudProgress.js"),
+      isCurrent: () => auth.currentUser?.uid === uid,
+      start: module => module.startCloudSync(uid, (message, result = {}) => {
+        setSyncStatus(message);
+        setSyncVerified(previous => nextSyncVerified(previous, result));
+      }),
+      onError: () => {
+        setSyncStatus("تعذّر تحميل المزامنة؛ حاول مجددًا.");
+        setSyncVerified(false);
+      },
     });
-    syncNowRef.current = stop.syncNow;
+    syncNowRef.current = deferred.syncNow;
     return () => {
       syncNowRef.current = null;
-      stop();
+      deferred.stop();
     };
   }, [user, syncEnabled]);
 
