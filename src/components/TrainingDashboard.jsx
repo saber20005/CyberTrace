@@ -24,7 +24,7 @@ export default function TrainingDashboard({cases,onStart,onLibrary,onLabs,onSoc,
    ["المسارات المشتركة","تعلّم بالترتيب بين المنصتين.",onJourneys]
  ];
  return <section className="ct-training-dashboard" aria-labelledby="ct-dashboard-title">
-   <header><span className="ct-tile-index">CYBERTRACE / MY TRAINING</span><h1 id="ct-dashboard-title">مساحة تدريبي</h1><p>خطوة واحدة في كل مرة. تابع محاولتك أو اختر التدريب المناسب.</p></header>
+   <header className="ct-dashboard-hero"><div><span className="ct-tile-index">CYBERTRACE / INVESTIGATION WORKSPACE</span><h1 id="ct-dashboard-title">منصة التحقيقات الرقمية وتحليل الحوادث</h1><p>افحص الأدلة، اربط الأحداث، واتخذ القرار في بيئة تدريب معزولة.</p><div className="ct-dashboard-actions"><a className="ct-dashboard-terminal-link" href="/demo/dec23/index.html">ابدأ التحقيق عبر الطرفية ←</a><button type="button" className="secondary-button" onClick={onLibrary}>استكشف القضايا</button></div></div><div className="ct-dashboard-terminal" dir="ltr" aria-label="مثال لسجل مصادقة اصطناعي"><small>SOC / SYNTHETIC EVIDENCE</small><code>09:01 · login FAILED<br/>09:02 · login FAILED<br/>09:03 · login SUCCESS</code><span>analyst@ct:~ $ _</span></div></header><div className="ct-dashboard-metrics" aria-label="ملخص التدريب"><div><strong>{cases.length}</strong><small>قضايا تدريبية متاحة</small></div><div><strong>{count}</strong><small>تحقيقات مكتملة محليًا</small></div><div><strong>{level.xp}</strong><small>نقاط تدريب محلية</small></div></div>
    <div className="ct-dashboard-focus">
     <article className="ct-dashboard-next">
       <span>{pending?"محاولة محفوظة":count===0?"ابدأ هنا":"خطوتك المقترحة"}</span>
