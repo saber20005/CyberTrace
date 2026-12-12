@@ -68,3 +68,16 @@ html[data-ct-motion=reduce] .ct-search-dialog[open],html[data-ct-motion=reduce] 
 @media print { .ct-app-dock,.ct-discovery-search,.ct-search-dialog { display:none!important; } }
 
 .ct-app-dock button[data-section-active]{color:var(--ct-gold-bright);background:color-mix(in srgb,var(--ct-gold) 12%,transparent)}
+
+/* Desktop home only: reuse the existing router buttons as a right-hand rail.
+   Other screens and mobile retain the established navigation geometry. */
+@media(min-width:1100px) and (min-height:520px){
+ .ct-site-shell[data-ct-view=home]{padding-inline-start:14rem}
+ .ct-site-shell[data-ct-view=home] .ct-app-dock{inset-inline-start:0;inset-inline-end:auto;inset-block:0;width:14rem;margin:0;padding:5.5rem .85rem 1rem;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.6rem;border-radius:0;border-block:0;border-inline-start:0;background:var(--ct-bg-elevated);box-shadow:none;backdrop-filter:none;overflow:auto}
+ .ct-site-shell[data-ct-view=home] .ct-app-dock::before{content:"CyberTrace";position:absolute;inset-block-start:1.8rem;inset-inline-start:1.2rem;color:var(--ct-fg);font:700 1.35rem system-ui,sans-serif}
+ .ct-site-shell[data-ct-view=home] .ct-app-dock button{flex-direction:row;justify-content:flex-start;gap:.75rem;padding:.7rem;min-height:3rem;border-radius:.65rem}
+ .ct-site-shell[data-ct-view=home] .ct-app-dock .ct-dock-icon{width:1.625rem;height:1.625rem;margin:0;border-radius:0;background:none;color:inherit;box-shadow:none}
+ .ct-site-shell[data-ct-view=home] .ct-dock-label{font-size:.9rem;text-align:start}
+ .ct-site-shell[data-ct-view=home] .ct-site-footer{padding-bottom:2rem}
+}
+@media print{.ct-site-shell[data-ct-view=home]{padding-inline-start:0}}
