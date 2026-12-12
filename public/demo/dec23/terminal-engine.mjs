@@ -6,7 +6,7 @@ export function createInvestigation({independent=false}={}){
   const state=()=>({index,completed:reports.length,seen:[...seen],selected,hasSupports:!!supports,hasLimits:!!limits,decision,submitted,done});
   const result=(output="",clear=false)=>({output,clear,...state()});
   const rows=ids=>ids.map(i=>(i+1)+" | "+cases[index].lines[i][0]).join("\n");
-  const brief=()=>cases[index].title+"\n"+cases[index].context+"\nتنبيه: فشلان في المصادقة ثم نجاح. افحص السجلين قبل الحكم.";
+  const brief=()=>cases[index].title+"\n"+(independent?"وصل تنبيه مصادقة. افحص الأدلة المتاحة وقدّم تقريرك المستقل.":cases[index].context+"\nتنبيه: فشلان في المصادقة ثم نجاح. افحص السجلين قبل الحكم.");
   const help=independent?"brief — المهمة\nls — الملفات\ncat <file> — قراءة\ngrep <word> <file> — بحث حرفي\nclear — مسح الشاشة":"brief — المهمة\nls — ملفات الأدلة\ncat auth.log / cat context.log — قراءة\ngrep FAILED auth.log — بحث حرفي\ninspect 1 — مراجعة سطر مفحوص\nevidence 1 — تثبيت سطر مفحوص\nnote supports <نص> — ماذا يدعم الدليل؟\nnote limits <نص> — ماذا لا يثبت؟\ndecide <legitimate|suspect|uncertain> — القرار\nsubmit — التسليم والتفسير\nnext — متابعة\nhint — تلميح\nstatus — التقدم\nreport — التقرير النهائي\nclear — مسح الشاشة\nreset — البدء من جديد";
   return {state,submitFindings(text){
     if(!independent||done||submitted)return result("الحالة مغلقة.");
@@ -34,7 +34,7 @@ export function createInvestigation({independent=false}={}){
     if(cmd==="status"&&!arg)return result("الحالات المسلمة: "+reports.length+"/2\nالدليل: "+(selected<0?"غير مثبت":selected+1)+"\nالملاحظات: "+(Number(!!supports)+Number(!!limits))+"/2\nالقرار: "+(decision||"لم يحدد"));
     if(cmd==="report"&&!arg){
       if(!done)return result("التقرير متاح بعد تسليم الحالتين واستخدام next.");
-      return result("أكملت الرحلة التدريبية.\n"+reports.map((r,i)=>independent?"الحالة "+(i+1)+"\n"+r.findings:"الحالة "+(i+1)+" | "+r.decision+"\nالدليل: "+r.line+"\nيدعم: "+r.supports+"\nلا يثبت: "+r.limits+"\n"+r.explanation).join("\n\n")+"\nإكمال محلي وليس إثبات إتقان.");
+      return result("أكملت الرحلة التدريبية.\n"+reports.map((r,i)=>independent?"الحالة "+(i+1)+"\n"+r.findings+"\nمرجع للمراجعة الذاتية بعد التسليم:\n"+r.explanation:"الحالة "+(i+1)+" | "+r.decision+"\nالدليل: "+r.line+"\nيدعم: "+r.supports+"\nلا يثبت: "+r.limits+"\n"+r.explanation).join("\n\n")+"\nإكمال محلي وليس إثبات إتقان.");
     }
     if(done)return result("الرحلة مكتملة. استخدم report أو reset.");
     if(cmd==="brief"&&!arg)return result(brief());
