@@ -65,3 +65,20 @@ test("network investigation requires four independent evidence sources and suppo
  assert.match(s.run("report").output,/ارتفاع bytes_out لا يثبت تسريبًا/);
  assert.equal(s.run("reset").seen.length,0);
 });
+
+test("new investigations require actual inspected citations across sources, not just a long report",()=>{
+ for(const [scenario,files,refs] of [
+ ["forensics",["metadata.log","audit.log","hashes.log","custody.log"],"[1] [3] [5] [7]"],
+ ["web",["access.log","authorization.log","application.log","change.log"],"[1] [4] [7] [8]"]
+ ]){
+ const s=createInvestigation({independent:true,scenario}),text="The evidence supports a provisional finding, but further corroboration is needed. ";
+ assert.equal(s.submitFindings(text+refs).submitted,false);
+ for(const file of files)s.run("cat "+file);
+ assert.equal(s.submitFindings(text).submitted,false);
+ assert.equal(s.submitFindings(text+"[99] "+refs).submitted,false);
+ assert.equal(s.submitFindings(text+refs).completed,1);
+ assert.equal(s.run("next").done,true);
+ assert.match(s.run("report").output,/لا يُقيّم ذلك صحة الاستنتاج/);
+ assert.equal(s.run("reset").completed,0);
+ }
+});
