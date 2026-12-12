@@ -7,10 +7,10 @@ export function createInvestigation({independent=false}={}){
   const result=(output="",clear=false)=>({output,clear,...state()});
   const rows=ids=>ids.map(i=>(i+1)+" | "+cases[index].lines[i][0]).join("\n");
   const brief=()=>cases[index].title+"\n"+(independent?"وصل تنبيه مصادقة. افحص الأدلة المتاحة وقدّم تقريرك المستقل.":cases[index].context+"\nتنبيه: فشلان في المصادقة ثم نجاح. افحص السجلين قبل الحكم.");
-  const help=independent?"brief — المهمة\nls — الملفات\ncat <file> — قراءة\ngrep <word> <file> — بحث حرفي\nclear — مسح الشاشة":"brief — المهمة\nls — ملفات الأدلة\ncat auth.log / cat context.log — قراءة\ngrep FAILED auth.log — بحث حرفي\ninspect 1 — مراجعة سطر مفحوص\nevidence 1 — تثبيت سطر مفحوص\nnote supports <نص> — ماذا يدعم الدليل؟\nnote limits <نص> — ماذا لا يثبت؟\ndecide <legitimate|suspect|uncertain> — القرار\nsubmit — التسليم والتفسير\nnext — متابعة\nhint — تلميح\nstatus — التقدم\nreport — التقرير النهائي\nclear — مسح الشاشة\nreset — البدء من جديد";
+  const help=independent?"brief — المهمة\nls — الملفات\ncat <file> — قراءة\ngrep <word> <file> — بحث حرفي\nnext — متابعة بعد التسليم\nreport — مراجعة بعد إكمال الحالتين\nclear — مسح الشاشة":"brief — المهمة\nls — ملفات الأدلة\ncat auth.log / cat context.log — قراءة\ngrep FAILED auth.log — بحث حرفي\ninspect 1 — مراجعة سطر مفحوص\nevidence 1 — تثبيت سطر مفحوص\nnote supports <نص> — ماذا يدعم الدليل؟\nnote limits <نص> — ماذا لا يثبت؟\ndecide <legitimate|suspect|uncertain> — القرار\nsubmit — التسليم والتفسير\nnext — متابعة\nhint — تلميح\nstatus — التقدم\nreport — التقرير النهائي\nclear — مسح الشاشة\nreset — البدء من جديد";
   return {state,submitFindings(text){
     if(!independent||done||submitted)return result("الحالة مغلقة.");
-    if(!seen.has(3)||![0,1,2].some(i=>seen.has(i)))return result("افحص الأدلة المتاحة في الطرفية قبل التسليم.");
+    if(![0,1,2,3].every(i=>seen.has(i)))return result("افحص الأدلة الكافية من السجلين قبل التسليم.");
     if(typeof text!=="string"||text.trim().length<30||text.length>2000)return result("اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.");
     findings=text.trim();submitted=true;reports.push({findings,explanation:cases[index].explanation});
     return result("تم استلام تقريرك. لم تُقيّم دقته آليًا.");
