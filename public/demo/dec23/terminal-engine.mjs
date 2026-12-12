@@ -11,7 +11,7 @@ export function createInvestigation({independent=false,scenario="auth"}={}){
   const help=independent?"brief — المهمة\nls — الملفات\ncat <file> — قراءة\ngrep <word> <file> — بحث حرفي\nhead [-n N] <file> / tail [-n N] <file> — عرض جزئي\nwc -l <file> — عد الأسطر\nclear — مسح الشاشة":"brief — المهمة\nls — ملفات الأدلة\ncat auth.log / cat context.log — قراءة\ngrep FAILED auth.log — بحث حرفي\ninspect 1 — مراجعة سطر مفحوص\nevidence 1 — تثبيت سطر مفحوص\nnote supports <نص> — ماذا يدعم الدليل؟\nnote limits <نص> — ماذا لا يثبت؟\ndecide <legitimate|suspect|uncertain> — القرار\nsubmit — التسليم والتفسير\nnext — متابعة\nhint — تلميح\nstatus — التقدم\nreport — التقرير النهائي\nclear — مسح الشاشة\nreset — البدء من جديد";
   return {state,submitFindings(text){
     if(!independent||done||submitted)return result("الحالة مغلقة.");
-    if(!Object.values(files).every(ids=>ids.some(i=>seen.has(i))))return result("افحص الأدلة المتاحة في الطرفية قبل التسليم.");
+    if(!Object.values(files).every(ids=>scenario==="auth"?ids.every(i=>seen.has(i)):ids.some(i=>seen.has(i))))return result("افحص الأدلة المتاحة في الطرفية قبل التسليم.");
     if(typeof text!=="string"||text.trim().length<30||text.length>2000)return result("اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.");
     const references=extended?[...text.matchAll(/\[([1-9][0-9]?)\]/g)].map(m=>Number(m[1])-1):[];
     if(extended&&(references.some(i=>!seen.has(i))||!Object.values(files).every(ids=>ids.some(i=>references.includes(i)))))return result("اذكر مرجعًا مفحوصًا واحدًا على الأقل لكل مصدر باستخدام رقم السطر بين قوسين مربعين، مثل [رقم].");
