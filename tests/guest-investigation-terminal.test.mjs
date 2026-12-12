@@ -36,7 +36,9 @@ test("independent investigation requires inspected evidence and original free te
  const s=createInvestigation({independent:true}),text="My analysis cites the observed event sequence and its limitations without claiming a confirmed compromise.";
  assert.doesNotMatch(s.run("help").output,/legitimate|suspect|hint|evidence 1/);
  assert.equal(s.submitFindings(text).submitted,false);
- s.run("cat auth.log");s.run("cat context.log");
+ s.run("grep FAILED auth.log");s.run("cat context.log");
+ assert.equal(s.submitFindings(text).submitted,false);
+ s.run("grep SUCCESS auth.log");
  assert.equal(s.run("decide suspect").decision,"");
  assert.doesNotMatch(s.run("hint").output,/تطابق|السياق المستقل/);
  assert.equal(s.submitFindings("short").submitted,false);
