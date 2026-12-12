@@ -48,3 +48,5 @@
 .ct-dashboard-focus .ct-dashboard-next{border:1px solid color-mix(in srgb,var(--ct-gold) 45%,var(--ct-border));background:linear-gradient(120deg,var(--ct-bg-elevated),color-mix(in srgb,var(--ct-gold) 7%,var(--ct-bg-elevated)))}.ct-dashboard-destinations button{border-radius:1rem;padding:1rem}
 @media(max-width:760px){.ct-training-dashboard .ct-dashboard-hero{grid-template-columns:1fr;gap:1rem}.ct-dashboard-metrics>div{padding:.65rem}.ct-dashboard-metrics small{font-size:.75rem}}
 @media(max-width:340px){.ct-dashboard-metrics{grid-template-columns:1fr}}
+
+.ct-dashboard-icon{width:1.8rem;height:1.8rem;color:var(--ct-gold);margin-block-end:.35rem}.ct-dashboard-terminal code .ct-event-failed{color:var(--ct-muted)}.ct-dashboard-terminal code{display:block;border-block:1px solid var(--ct-border);padding-block:.65rem}.ct-dashboard-destinations button{min-height:7.25rem}.ct-dashboard-actions a:hover{filter:brightness(1.08)}
