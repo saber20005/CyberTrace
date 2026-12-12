@@ -37,3 +37,22 @@ export function decisionText(caseIndex, decision) {
     ? "قرارك الأولي يتوافق مع ترجيح الحالة، وليس حكمًا نهائيًا."
     : "قارن قرارك بترجيح الحالة أعلاه: قد تحتاج إلى دليل إضافي أو مراجعة السياق.";
 }
+
+/** Network extension: all addresses and domains are documentation-only. */
+export const networkCases = [{
+ title:"تحقيق الشبكة — مراجعة اتصال غير معتاد",
+ context:"بيئة تدريب اصطناعية.",
+ lines:[
+  ["10:00 client=192.0.2.15 query=updates.example answer=198.51.100.20","استعلام DNS لا يثبت إنشاء جلسة."],
+  ["10:01 client=192.0.2.15 query=sync-check.example answer=198.51.100.21","يحدد نتيجة الاستعلام المسجلة."],
+  ["10:02 client=192.0.2.30 query=updates.example answer=198.51.100.20","حركة أخرى للمقارنة."],
+  ["10:01 src=192.0.2.15 dst=198.51.100.21 port=443 bytes_out=48000 bytes_in=620","يصف حجم الحركة، لا محتواها."],
+  ["10:03 src=192.0.2.15 dst=198.51.100.21 port=443 bytes_out=51000 bytes_in=640","تكرار التدفق في الالتقاط الاصطناعي."],
+  ["10:02 src=192.0.2.30 dst=198.51.100.20 port=443 bytes_out=310 bytes_in=9200","تدفق آخر للمقارنة."],
+  ["09:50 CHG-205 approved destination=updates.example purpose=software-update","نطاق تغيير مصرح به."],
+  ["10:05 analyst-note destination=sync-check.example owner=unknown approval=not-found","غياب توثيق متاح لا يثبت غياب الموافقة."],
+  ["10:06 asset=192.0.2.15 role=workstation inventory=managed","سياق الجهاز."],
+  ["10:07 endpoint=192.0.2.15 process=unresolved telemetry=partial","بيانات الطرفية غير مكتملة."]
+ ],
+ explanation:"التدفقات المتكررة إلى 198.51.100.21 تستحق التحقيق؛ اربط استعلام DNS وحركة الشبكة وسجل التغيير وسجل الجهاز. ارتفاع bytes_out لا يثبت تسريبًا لأن المحتوى وهوية العملية غير متاحين. تحقّق من مالك الخدمة والعملية وسجلات الجلسة؛ أي احتواء يجب أن يكون مبررًا ومحدودًا دون تعطيل التحديثات المصرح بها."
+}];
