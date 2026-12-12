@@ -110,7 +110,7 @@ function InvestigationLibrary({ embedded = false, browseState, onBrowseStateChan
             <p className="library-intro">اختر الحادثة التي تريد حلّها، أو ابدأ مهمة عشوائية من دورتك الحالية. كل قرار فرصة لتطوير مهاراتك.</p>
             <div className="library-share"><ShareLink url={getShareURL({ view: "library" })} label="نسخ رابط المكتبة" /></div>
           </div>
-          <button className="primary-button library-random" onClick={() => launch(null)}>ابدأ تحقيقًا عشوائيًا <span aria-hidden="true">←</span></button>
+          <div className="library-hero-actions"><a className="primary-button library-jump" href="#cases-title"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>استعرض ملفات الحوادث</a><a className="secondary-button library-jump" href="/demo/dec23/index.html">التحقيق عبر الطرفية ←</a><button type="button" className="secondary-button library-random" onClick={() => launch(null)}>ابدأ تحقيقًا عشوائيًا <span aria-hidden="true">←</span></button></div>
         </section>
         <section className="ct-curriculum" aria-labelledby="ct-curriculum-title">
           <h2 id="ct-curriculum-title">خارطة التعلم</h2><p>ابدأ بالأيسر ثم انتقل إلى الحوادث المركبة. الترتيب إرشادي، ولا يغلق التحقيقات الأخرى.</p>
@@ -168,7 +168,7 @@ function InvestigationLibrary({ embedded = false, browseState, onBrowseStateChan
           </details>
         </section>
         <section aria-labelledby="cases-title">
-          <div className="library-section-title"><div><p className="library-eyebrow">ملفات الحوادث</p><h2 id="cases-title">مهمتك التالية تبدأ هنا</h2></div><span className="library-result-count" aria-live="polite">{visibleCases.length} من {cases.length} تحقيقًا</span></div>
+          <div className="library-section-title"><div><p className="library-eyebrow">ملفات الحوادث</p><h2 id="cases-title" tabIndex={-1}>مهمتك التالية تبدأ هنا</h2></div><span className="library-result-count" aria-live="polite">{visibleCases.length} من {cases.length} تحقيقًا</span></div>
           <div className="library-filters" role="search" aria-label="البحث في التحقيقات">
             <label className="library-search"><span>ابحث عن تحقيق</span><input type="search" placeholder="عنوان، نوع الحادثة، أو رقم القضية…" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} /></label>
             <label><span>المستوى</span><select aria-label="المستوى" value={difficulty} onChange={event => { setDifficulty(event.target.value); setPage(1); }}><option value="all">كل المستويات</option>{DIFFICULTIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
