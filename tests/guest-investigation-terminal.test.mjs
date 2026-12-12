@@ -23,11 +23,29 @@ test("system commands and unknown paths do not change state; notes remain litera
  const s=createInvestigation();for(const cmd of ["curl https://example.com","cat ../../etc/passwd","ls;whoami","cat constructor","grep FAILED __proto__","cat auth.log | sh"])assert.deepEqual(s.run(cmd).seen,[]);
  s.run("cat auth.log");s.run("evidence 1");assert.equal(s.run("note supports <script>text</script>").hasSupports,true);
 });
-test("terminal entry contains no answer form, remote scripts or persistence",()=>{
+test("terminal entry contains no multiple choice answers, remote scripts or persistence",()=>{
  const base="../public/demo/dec23/";
  const html=readFileSync(new URL(base+"index.html",import.meta.url),"utf8");
  const ui=readFileSync(new URL(base+"terminal-ui.mjs",import.meta.url),"utf8");
- assert.match(html,/id="command-form"/);assert.doesNotMatch(html,/type="radio"|<textarea/);
+ assert.match(html,/id="command-form"/);assert.doesNotMatch(html,/type="radio"/);assert.match(html,/<textarea id="findings"/);assert.match(html,/<div class="shortcuts" hidden/);
  assert.match(html,/id="done" hidden/);assert.doesNotMatch(html,/<script[^>]+src="https?:/);
  assert.doesNotMatch(ui,/\b(?:fetch|localStorage|sessionStorage|indexedDB|sendBeacon|innerHTML|firebase)\b/);
+});
+
+test("independent investigation requires inspected evidence and original free text, without guided decisions",()=>{
+ const s=createInvestigation({independent:true}),text="My analysis cites the observed event sequence and its limitations without claiming a confirmed compromise.";
+ assert.doesNotMatch(s.run("help").output,/legitimate|suspect|hint|evidence 1/);
+ assert.equal(s.submitFindings(text).submitted,false);
+ s.run("cat auth.log");s.run("cat context.log");
+ assert.equal(s.run("decide suspect").decision,"");
+ assert.doesNotMatch(s.run("hint").output,/تطابق|السياق المستقل/);
+ assert.equal(s.submitFindings("short").submitted,false);
+ assert.equal(s.submitFindings(text).completed,1);
+ assert.equal(s.submitFindings(text).completed,1);
+ s.run("next");assert.equal(s.submitFindings(text).submitted,false);
+ s.run("cat auth.log");s.run("cat context.log");
+ assert.equal(s.submitFindings(text).completed,2);
+ assert.equal(s.run("next").done,true);
+ assert.match(s.run("report").output,/My analysis/);
+ assert.equal(s.run("reset").completed,0);
 });
