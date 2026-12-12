@@ -1,16 +1,17 @@
-import {cases,validResponse,decisionText} from "./cases.mjs";
-export function createInvestigation({independent=false}={}){
+import {cases as authCases,networkCases,validResponse,decisionText} from "./cases.mjs";
+export function createInvestigation({independent=false,scenario="auth"}={}){
+  const network=independent&&scenario==="network",cases=network?networkCases:authCases;
   let index=0,seen=new Set(),selected=-1,supports="",limits="",decision="",submitted=false,done=false,reports=[],findings="";
   const resetCase=()=>{seen=new Set();selected=-1;supports="";limits="";decision="";submitted=false;findings="";};
-  const files={"auth.log":[0,1,2],"context.log":[3]};
-  const state=()=>({index,completed:reports.length,seen:[...seen],selected,hasSupports:!!supports,hasLimits:!!limits,decision,submitted,done});
+  const files=network?{"dns.log":[0,1,2],"flow.log":[3,4,5],"change.log":[6,7],"endpoint.log":[8,9]}:{"auth.log":[0,1,2],"context.log":[3]};
+  const state=()=>({index,total:cases.length,completed:reports.length,seen:[...seen],selected,hasSupports:!!supports,hasLimits:!!limits,decision,submitted,done});
   const result=(output="",clear=false)=>({output,clear,...state()});
   const rows=ids=>ids.map(i=>(i+1)+" | "+cases[index].lines[i][0]).join("\n");
-  const brief=()=>cases[index].title+"\n"+(independent?"وصل تنبيه مصادقة. افحص الأدلة المتاحة وقدّم تقريرك المستقل.":cases[index].context+"\nتنبيه: فشلان في المصادقة ثم نجاح. افحص السجلين قبل الحكم.");
-  const help=independent?"brief — المهمة\nls — الملفات\ncat <file> — قراءة\ngrep <word> <file> — بحث حرفي\nclear — مسح الشاشة":"brief — المهمة\nls — ملفات الأدلة\ncat auth.log / cat context.log — قراءة\ngrep FAILED auth.log — بحث حرفي\ninspect 1 — مراجعة سطر مفحوص\nevidence 1 — تثبيت سطر مفحوص\nnote supports <نص> — ماذا يدعم الدليل؟\nnote limits <نص> — ماذا لا يثبت؟\ndecide <legitimate|suspect|uncertain> — القرار\nsubmit — التسليم والتفسير\nnext — متابعة\nhint — تلميح\nstatus — التقدم\nreport — التقرير النهائي\nclear — مسح الشاشة\nreset — البدء من جديد";
+  const brief=()=>cases[index].title+"\n"+(independent?(network?"ورد تنبيه على حركة شبكة. افحص الأدلة المتاحة وقدّم تقريرك المستقل.":"وصل تنبيه مصادقة. افحص الأدلة المتاحة وقدّم تقريرك المستقل."):cases[index].context+"\nتنبيه: فشلان في المصادقة ثم نجاح. افحص السجلين قبل الحكم.");
+  const help=independent?"brief — المهمة\nls — الملفات\ncat <file> — قراءة\ngrep <word> <file> — بحث حرفي\nhead [-n N] <file> / tail [-n N] <file> — عرض جزئي\nwc -l <file> — عد الأسطر\nclear — مسح الشاشة":"brief — المهمة\nls — ملفات الأدلة\ncat auth.log / cat context.log — قراءة\ngrep FAILED auth.log — بحث حرفي\ninspect 1 — مراجعة سطر مفحوص\nevidence 1 — تثبيت سطر مفحوص\nnote supports <نص> — ماذا يدعم الدليل؟\nnote limits <نص> — ماذا لا يثبت؟\ndecide <legitimate|suspect|uncertain> — القرار\nsubmit — التسليم والتفسير\nnext — متابعة\nhint — تلميح\nstatus — التقدم\nreport — التقرير النهائي\nclear — مسح الشاشة\nreset — البدء من جديد";
   return {state,submitFindings(text){
     if(!independent||done||submitted)return result("الحالة مغلقة.");
-    if(!seen.has(3)||![0,1,2].some(i=>seen.has(i)))return result("افحص الأدلة المتاحة في الطرفية قبل التسليم.");
+    if(!Object.values(files).every(ids=>ids.some(i=>seen.has(i))))return result("افحص الأدلة المتاحة في الطرفية قبل التسليم.");
     if(typeof text!=="string"||text.trim().length<30||text.length>2000)return result("اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.");
     findings=text.trim();submitted=true;reports.push({findings,explanation:cases[index].explanation});
     return result("تم استلام تقريرك. لم تُقيّم دقته آليًا.");
@@ -31,17 +32,27 @@ export function createInvestigation({independent=false}={}){
     if(cmd==="help"&&!arg)return result(help);
     if(cmd==="clear"&&!arg)return result("",true);
     if(cmd==="reset"&&!arg){index=0;done=false;reports=[];resetCase();return result(brief(),true);}
-    if(cmd==="status"&&!arg)return result("الحالات المسلمة: "+reports.length+"/2\nالدليل: "+(selected<0?"غير مثبت":selected+1)+"\nالملاحظات: "+(Number(!!supports)+Number(!!limits))+"/2\nالقرار: "+(decision||"لم يحدد"));
+    if(cmd==="status"&&!arg)return result("الحالات المسلمة: "+reports.length+"/"+cases.length+"\nالدليل: "+(selected<0?"غير مثبت":selected+1)+"\nالملاحظات: "+(Number(!!supports)+Number(!!limits))+"/2\nالقرار: "+(decision||"لم يحدد"));
     if(cmd==="report"&&!arg){
-      if(!done)return result("التقرير متاح بعد تسليم الحالتين واستخدام next.");
+      if(!done)return result("التقرير متاح بعد تسليم جميع الحالات واستخدام next.");
       return result("أكملت الرحلة التدريبية.\n"+reports.map((r,i)=>independent?"الحالة "+(i+1)+"\n"+r.findings+"\nمرجع للمراجعة الذاتية بعد التسليم:\n"+r.explanation:"الحالة "+(i+1)+" | "+r.decision+"\nالدليل: "+r.line+"\nيدعم: "+r.supports+"\nلا يثبت: "+r.limits+"\n"+r.explanation).join("\n\n")+"\nإكمال محلي وليس إثبات إتقان.");
     }
     if(done)return result("الرحلة مكتملة. استخدم report أو reset.");
     if(cmd==="brief"&&!arg)return result(brief());
     if(cmd==="next"&&!arg){if(!submitted)return result("سلّم الحالة الحالية أولًا.");if(index+1===cases.length){done=true;return result("أكملت الرحلة التدريبية. استخدم report.");}index++;resetCase();return result(brief());}
     if(submitted)return result("تم التسليم. استخدم next.");
-    if(cmd==="ls"&&!arg)return result("auth.log\ncontext.log");
+    if(cmd==="ls"&&!arg)return result(Object.keys(files).join("\n"));
     if(cmd==="cat"&&Object.hasOwn(files,arg)){files[arg].forEach(i=>seen.add(i));return result(rows(files[arg]));}
+    if(independent&&["head","tail","wc"].includes(cmd)){
+      const p=arg.split(/\s+/);let file,n=10;
+      if(cmd==="wc"){if(p.length!==2||p[0]!=="-l")return result("الاستخدام: wc -l <file>");file=p[1];}
+      else if(p.length===1)file=p[0];
+      else if(p.length===3&&p[0]==="-n"&&/^[1-9][0-9]?$/.test(p[1])){n=Number(p[1]);file=p[2];}
+      else return result("الاستخدام: "+cmd+" [-n N] <file>");
+      if(!Object.hasOwn(files,file))return result("الملف غير موجود.");
+      const ids=files[file];if(cmd==="wc")return result(String(ids.length));
+      const visible=cmd==="head"?ids.slice(0,n):ids.slice(-n);visible.forEach(i=>seen.add(i));return result(rows(visible));
+    }
     if(cmd==="grep"){
       const p=arg.split(/\s+/);if(p.length!==2||!p[0]||!Object.hasOwn(files,p[1]))return result(independent?"الاستخدام: grep <word> <file>":"الاستخدام: grep FAILED auth.log");
       const ids=files[p[1]].filter(i=>cases[index].lines[i][0].includes(p[0]));ids.forEach(i=>seen.add(i));return result(ids.length?rows(ids):"لا توجد أسطر مطابقة.");
