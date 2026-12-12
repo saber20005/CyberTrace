@@ -49,3 +49,19 @@ test("independent investigation requires inspected evidence and original free te
  assert.match(s.run("report").output,/My analysis/);
  assert.equal(s.run("reset").completed,0);
 });
+
+test("network investigation requires four independent evidence sources and supports bounded reads",()=>{
+ const s=createInvestigation({independent:true,scenario:"network"}),report="The observed connection is suspicious but transfer size alone cannot establish exfiltration. Further endpoint verification is required.";
+ assert.equal(s.state().total,1);assert.match(s.run("ls").output,/endpoint\.log/);
+ assert.equal(s.run("wc -l flow.log").output,"3");assert.deepEqual(s.state().seen,[]);
+ assert.match(s.run("head -n 1 dns.log").output,/updates\.example/);
+ assert.match(s.run("tail -n 1 flow.log").output,/bytes_in/);
+ assert.match(s.run("grep approved change.log").output,/CHG-205/);
+ assert.equal(s.submitFindings(report).submitted,false);
+ assert.equal(s.run("cat ../../etc/passwd").seen.length,3);
+ assert.match(s.run("cat endpoint.log").output,/telemetry=partial/);
+ assert.equal(s.submitFindings(report).completed,1);
+ assert.equal(s.run("next").done,true);
+ assert.match(s.run("report").output,/ارتفاع bytes_out لا يثبت تسريبًا/);
+ assert.equal(s.run("reset").seen.length,0);
+});
