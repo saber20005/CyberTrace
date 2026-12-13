@@ -56,3 +56,34 @@ export const networkCases = [{
  ],
  explanation:"التدفقات المتكررة إلى 198.51.100.21 تستحق التحقيق؛ اربط استعلام DNS وحركة الشبكة وسجل التغيير وسجل الجهاز. ارتفاع bytes_out لا يثبت تسريبًا لأن المحتوى وهوية العملية غير متاحين. تحقّق من مالك الخدمة والعملية وسجلات الجلسة؛ أي احتواء يجب أن يكون مبررًا ومحدودًا دون تعطيل التحديثات المصرح بها."
 }];
+
+export const extendedCases = {
+ forensics: [{
+  title:"تحقيق جنائي رقمي — سلامة ملف الأدلة",
+  lines:[
+   ["08:10 artifact=weekly.csv source=host-07 snapshot=S1 mode=0640","خط أساس اصطناعي."],
+   ["08:16 artifact=weekly.csv source=host-07 snapshot=S2 mode=0666","تغير الصلاحية لا يثبت تغير المحتوى."],
+   ["08:16 session=svc-maint action=mode-change artifact=weekly.csv","سجل حدث مرتبط بالجلسة."],
+   ["08:25 approval=not-found artifact=weekly.csv","لا تتوفر موافقة موثقة."],
+   ["09:00 copy=A artifact=weekly.csv sha256=8a1bc34f38b182ff31aaad018b51ab39a013ea7c6bd88159fa8c74e418d24f03","قيمة تجزئة مسجلة اصطناعيًا."],
+   ["09:10 copy=B artifact=weekly.csv sha256=8a1bc34f38b182ff31aaad018b51ab39a013ea7c6bd88159fa8c74e418d24f03","تطابق القيم المسجلة."],
+   ["09:00 custody copy=A from=collector to=analyst record=C01","سجل نقل."],
+   ["09:10 custody copy=B from=unknown to=analyst record=missing","فجوة في سلسلة الحيازة."]
+  ],
+  explanation:"تغير صلاحيات الملف يزيد خطر الوصول غير المصرح به لكنه لا يثبت تغير المحتوى. تطابق قيم التجزئة المسجلة لا يكفي لإثبات سلامة سلسلة الحيازة؛ تحقق من مصدر النسخ وطريقة حساب التجزئة وسجل النقل المفقود. لا تتعامل مع القيم الاصطناعية كقياس حقيقي."
+ }],
+ web: [{
+  title:"تحقيق الويب — مراجعة قرار التحكم في الوصول",
+  lines:[
+   ["11:00 request=R101 user=alice resource=17 status=200","استجابة ناجحة."],
+   ["11:01 request=R102 user=alice resource=18 status=200","استجابة ناجحة تحتاج سياقًا."],
+   ["11:02 request=R103 user=alice resource=19 status=403","رفض مسجل."],
+   ["R101 owner=alice decision=allow","تطابق المالك."],
+   ["R102 owner=bob decision=missing","غياب قرار التحقق."],
+   ["R103 owner=carol decision=deny","رفض واضح."],
+   ["R102 records_returned=1 response-content=not-retained","لا يتوفر محتوى الاستجابة."],
+   ["11:05 change=CHG-410 approved route=report-list scope=layout-only","تغيير معتمد محدود النطاق."]
+  ],
+  explanation:"تشير مطابقة R102 بين سجلات الطلب والمالك والتطبيق إلى خلل محتمل في التحقق من صلاحية الوصول إلى الكائن. لا يثبت رمز 200 وحده إفشاء محتوى بعينه. راجع سجلات التطبيق وفرض التحقق الخادمي من الملكية لكل طلب واختبر المنع في بيئة مصرح بها."
+ }]
+};

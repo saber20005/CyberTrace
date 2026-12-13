@@ -1,10 +1,16 @@
 import {createInvestigation} from "./terminal-engine.mjs";
-const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),network=params.get("scenario")==="network",guided=!network&&params.get("guided")==="1",engine=createInvestigation({independent:!guided,scenario:network?"network":"auth"}),output=$("output"),input=$("command"),form=$("command-form");
+const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),scenario=["network","forensics","web"].includes(params.get("scenario"))?params.get("scenario"):"auth",network=scenario==="network",guided=scenario==="auth"&&params.get("guided")==="1",engine=createInvestigation({independent:!guided,scenario}),output=$("output"),input=$("command"),form=$("command-form");
 let history=[],cursor=0;
 const report=$("findings-form"),findings=$("findings"),status=$("findings-status"),nextCase=$("next-case");
 report.hidden=guided; $("steps").hidden=!guided; $("guided-help").hidden=!guided; document.querySelector(".shortcuts").hidden=!guided;
 let lastIndex=0;
 if(network){document.querySelector("header h1").textContent="طرفية التحقيق في الشبكة";document.querySelector("header p").textContent="اربط سجلات الشبكة والتغييرات والجهاز في تقرير مستقل.";document.querySelector("footer a").href="https://blackboxlab.dev/training-kit/browser-terminal/?scenario=network";}
+if(scenario==="forensics"||scenario==="web"){
+ document.querySelector("header h1").textContent=scenario==="forensics"?"تحقيق سلامة الأدلة الرقمية":"تحقيق التحكم في الوصول";
+ document.querySelector("header p").textContent="افحص الملفات المتاحة ثم وثّق استنتاجك وحدوده. أدرج أرقام الأدلة التي قرأتها بين قوسين مربعين، دون إجابات جاهزة.";
+ findings.placeholder="اكتب تسلسل الأحداث والأدلة واستنتاجك وحدود الثقة والإجراء المقترح. أدرج مرجعًا مفحوصًا لكل مصدر بصيغة [رقم].";
+ document.querySelector("footer a").href="https://blackboxlab.dev/training-kit/browser-terminal/?scenario="+(scenario==="forensics"?"linux":"web");
+}
 function write(text,command=false){if(!text)return;const el=document.createElement("div");el.className=command?"entry command-entry":"entry";el.textContent=text;output.append(el);while(output.childElementCount>120)output.firstElementChild.remove();output.scrollTop=output.scrollHeight;}
 function render(s){$("progress").max=s.total;$("progress").value=s.completed;$("case-label").textContent=s.done?"المهمة مكتملة":"الحالة "+(s.index+1)+" من "+s.total;$("prompt").textContent="analyst@ct:case-"+(s.index+1)+" $";
 if(!guided){if(s.index!==lastIndex||!s.completed&&!s.submitted&&findings.disabled){findings.value="";status.textContent="";}lastIndex=s.index;findings.disabled=s.submitted||s.done;report.querySelector("[type=submit]").hidden=s.submitted||s.done;nextCase.hidden=!s.submitted||s.done;nextCase.textContent=s.index+1===s.total?"عرض التقرير والمراجعة":"انتقل إلى الحالة التالية";$("instruction").textContent=s.done?"اكتمل تسليم التقارير محليًا.":s.submitted?"يمكنك متابعة الحالة التالية.":"افحص الأدلة ثم اكتب تقريرك دون إجابات مقترحة.";$("done").hidden=!s.done;return;}
