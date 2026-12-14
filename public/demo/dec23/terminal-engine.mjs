@@ -1,5 +1,6 @@
 import {cases as authCases,networkCases,extendedCases,validResponse,decisionText} from "./cases.mjs";
-export function createInvestigation({independent=false,scenario="auth"}={}){
+export function createInvestigation({independent=false,scenario="auth",exam=false}={}){
+  if(exam)independent=true;
   const network=independent&&scenario==="network",extended=independent&&Object.hasOwn(extendedCases,scenario),cases=extended?extendedCases[scenario]:network?networkCases:authCases;
   let index=0,seen=new Set(),selected=-1,supports="",limits="",decision="",submitted=false,done=false,reports=[],findings="";
   const resetCase=()=>{seen=new Set();selected=-1;supports="";limits="";decision="";submitted=false;findings="";};
@@ -11,10 +12,10 @@ export function createInvestigation({independent=false,scenario="auth"}={}){
   const help=independent?"brief — المهمة\nls — الملفات\ncat <file> — قراءة\ngrep <word> <file> — بحث حرفي\nhead [-n N] <file> / tail [-n N] <file> — عرض جزئي\nwc -l <file> — عد الأسطر\nclear — مسح الشاشة":"brief — المهمة\nls — ملفات الأدلة\ncat auth.log / cat context.log — قراءة\ngrep FAILED auth.log — بحث حرفي\ninspect 1 — مراجعة سطر مفحوص\nevidence 1 — تثبيت سطر مفحوص\nnote supports <نص> — ماذا يدعم الدليل؟\nnote limits <نص> — ماذا لا يثبت؟\ndecide <legitimate|suspect|uncertain> — القرار\nsubmit — التسليم والتفسير\nnext — متابعة\nhint — تلميح\nstatus — التقدم\nreport — التقرير النهائي\nclear — مسح الشاشة\nreset — البدء من جديد";
   return {state,submitFindings(text){
     if(!independent||done||submitted)return result("الحالة مغلقة.");
-    if(!Object.values(files).every(ids=>scenario==="auth"?ids.every(i=>seen.has(i)):ids.some(i=>seen.has(i))))return result("افحص الأدلة المتاحة في الطرفية قبل التسليم.");
+    if(!Object.values(files).every(ids=>(exam||scenario==="auth")?ids.every(i=>seen.has(i)):ids.some(i=>seen.has(i))))return result("افحص الأدلة المتاحة في الطرفية قبل التسليم.");
     if(typeof text!=="string"||text.trim().length<30||text.length>2000)return result("اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.");
-    const references=extended?[...text.matchAll(/\[([1-9][0-9]?)\]/g)].map(m=>Number(m[1])-1):[];
-    if(extended&&(references.some(i=>!seen.has(i))||!Object.values(files).every(ids=>ids.some(i=>references.includes(i)))))return result("اذكر مرجعًا مفحوصًا واحدًا على الأقل لكل مصدر باستخدام رقم السطر بين قوسين مربعين، مثل [رقم].");
+    const references=(exam||extended)?[...text.matchAll(/\[([1-9][0-9]?)\]/g)].map(m=>Number(m[1])-1):[];
+    if((exam||extended)&&(references.some(i=>!seen.has(i))||!Object.values(files).every(ids=>ids.some(i=>references.includes(i)))))return result("اذكر مرجعًا مفحوصًا واحدًا على الأقل لكل مصدر باستخدام رقم السطر بين قوسين مربعين، مثل [رقم].");
     findings=text.trim();submitted=true;reports.push({findings,explanation:cases[index].explanation,references:[...new Set(references)]});
     return result("تم استلام تقريرك. لم تُقيّم دقته آليًا.");
   },run(raw){
@@ -37,7 +38,7 @@ export function createInvestigation({independent=false,scenario="auth"}={}){
     if(cmd==="status"&&!arg)return result("الحالات المسلمة: "+reports.length+"/"+cases.length+"\nالدليل: "+(selected<0?"غير مثبت":selected+1)+"\nالملاحظات: "+(Number(!!supports)+Number(!!limits))+"/2\nالقرار: "+(decision||"لم يحدد"));
     if(cmd==="report"&&!arg){
       if(!done)return result("التقرير متاح بعد تسليم جميع الحالات واستخدام next.");
-      return result("أكملت الرحلة التدريبية.\n"+reports.map((r,i)=>independent?"الحالة "+(i+1)+"\n"+r.findings+(r.references?.length?"\nتم التحقق محليًا من وجود مراجع مفحوصة لكل مصدر؛ لا يُقيّم ذلك صحة الاستنتاج.":"")+"\nمرجع للمراجعة الذاتية بعد التسليم:\n"+r.explanation:"الحالة "+(i+1)+" | "+r.decision+"\nالدليل: "+r.line+"\nيدعم: "+r.supports+"\nلا يثبت: "+r.limits+"\n"+r.explanation).join("\n\n")+"\nإكمال محلي وليس إثبات إتقان.");
+      return result("أكملت الرحلة التدريبية.\n"+reports.map((r,i)=>independent?"الحالة "+(i+1)+"\n"+r.findings+(r.references?.length?"\nتم التحقق محليًا من وجود مراجع مفحوصة لكل مصدر؛ لا يُقيّم ذلك صحة الاستنتاج.":"")+(exam?"\nامتحان تدريبي: مراجعة بشرية مطلوبة.":"\nمرجع للمراجعة الذاتية بعد التسليم:\n"+r.explanation):"الحالة "+(i+1)+" | "+r.decision+"\nالدليل: "+r.line+"\nيدعم: "+r.supports+"\nلا يثبت: "+r.limits+"\n"+r.explanation).join("\n\n")+"\nإكمال محلي وليس إثبات إتقان.");
     }
     if(done)return result("الرحلة مكتملة. استخدم report أو reset.");
     if(cmd==="brief"&&!arg)return result(brief());

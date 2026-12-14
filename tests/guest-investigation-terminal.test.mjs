@@ -84,3 +84,18 @@ test("new investigations require actual inspected citations across sources, not 
  assert.equal(s.run("reset").completed,0);
  }
 });
+
+test("exam rehearsal requires full evidence and citations and does not disclose model answer",()=>{
+ const s=createInvestigation({exam:true,scenario:"forensics"}),report="I record the observed evidence and limitations and propose a follow-up review. [1] [3] [5] [7]";
+ for(const file of ["metadata.log","audit.log","hashes.log","custody.log"])s.run("head -n 1 "+file);
+ assert.equal(s.submitFindings(report).submitted,false);
+ for(const file of ["metadata.log","audit.log","hashes.log","custody.log"])s.run("cat "+file);
+ assert.equal(s.submitFindings("Analysis without cited evidence and enough characters.").submitted,false);
+ assert.equal(s.submitFindings(report).completed,1);
+ assert.equal(s.run("next").done,true);
+ const output=s.run("report").output;
+ assert.match(output,/مراجعة بشرية مطلوبة/);
+ assert.match(output,/I record the observed evidence/);
+ assert.doesNotMatch(output,/مرجع للمراجعة الذاتية|تطابق قيم التجزئة/);
+ assert.equal(s.run("reset").completed,0);
+});
