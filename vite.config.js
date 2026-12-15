@@ -16,7 +16,7 @@ export default defineConfig({
       enforce: 'pre',
       configResolved(config) { institutionalEnabled = config.env.VITE_INSTITUTIONAL_PILOT_ENABLED === 'true' },
       transform(code, id) {
-        if (!institutionalEnabled || !id.split('?')[0].replaceAll('\\\\', '/').endsWith('/src/pages/InvestigationLibrary.jsx')) return null
+        if (!institutionalEnabled || !id.split('?')[0].replaceAll('\\', '/').endsWith('/src/pages/InvestigationLibrary.jsx')) return null
         const imports = 'import { useEffect, useLayoutEffect, useRef, useState } from "react";'
         const slot = '{cloudSyncPanel}'
         if (!code.includes(imports) || code.split(slot).length !== 2) this.error('Institutional staging library slot changed; review before enabling')
