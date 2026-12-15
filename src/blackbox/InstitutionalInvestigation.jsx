@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {onAuthStateChanged} from "firebase/auth";
 import {auth} from "../firebase";
 import {useBlackBox} from "./useBlackBox";
-import {institutionalPilotConfigured,readInstitutionalAttempt,submitInstitutionalInvestigation} from "./verifiedIdentityBackend";
+import {institutionalPilotConfigured,readInstitutionalAttempt,submitInstitutionalInvestigation} from "./institutionalBackend";
 import {acceptInstitutionalAttempt,joinInstitutionalReports} from "./institutionalContract";
 import "./InstitutionalInvestigation.css";
 
