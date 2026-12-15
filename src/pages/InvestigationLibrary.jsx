@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, lazy, Suspense } from "react";
-const InstitutionalInvestigation=import.meta.env.VITE_INSTITUTIONAL_PILOT_ENABLED==="true"?lazy(()=>import("../blackbox/InstitutionalInvestigation.jsx")):null;
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { paginateItems, LIBRARY_PAGE_SIZE } from "../utils/pagination";
 import QuickDock from "../components/QuickDock";
 import HomeNavbar from "../components/HomeNavbar";
@@ -104,7 +103,6 @@ function InvestigationLibrary({ embedded = false, browseState, onBrowseStateChan
         blackBoxEnabled={blackBoxEnabled} blackBoxConnected={blackBoxConnected} />}
       <main className="library-shell">
         {cloudSyncPanel}
-        {InstitutionalInvestigation&&<Suspense fallback={<p role="status">جارٍ تحميل التحقيق المؤسسي…</p>}><InstitutionalInvestigation/></Suspense>}
         <section className="library-heading" aria-labelledby="library-title">
           <div>
             <p className="library-eyebrow"><span aria-hidden="true">●</span> مركز تدريب محلّل الأمن</p>
