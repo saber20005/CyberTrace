@@ -28,6 +28,7 @@ jobs:
         run: npm run build
         env:
           VITE_INSTITUTIONAL_PILOT_ENABLED: 'true'
+          VITE_BLACKBOX_APPCHECK_ENTERPRISE_SITE_KEY: 'synthetic-build-only-not-real'
       - name: Confirm institutional code compiled and terminal exists
         run: |
           test -f dist/demo/dec23/terminal-engine.mjs
