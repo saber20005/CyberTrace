@@ -56,14 +56,14 @@ try {
    const room=page.locator(".ct-jm");
    const beforeRoom=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
    await room.getByRole("button",{name:"فتح غرفة الأدلة التجريبية"}).click();
-   assert.equal(await room.locator(".ct-jm-event").count(),7);
-   for(const id of ["E01","E02","E03","E04","E05","E06","E07"]){
-    await room.locator(".ct-jm-event").filter({hasText:id}).locator("input").check();
-   }
-   for(const id of ["E01","E02","E03","E04","E05","E06","E07"]){
-    await room.getByRole("button",{name:"أضف "+id,exact:true}).click();
-   }
-   await room.locator("select").selectOption("suspected");
+   assert.equal(await room.locator("select, input[type=checkbox]").count(),0);
+   const runEvidence=async cmd=>{await room.locator("#jm-evidence-command").fill(cmd);await room.getByRole("button",{name:"تنفيذ أمر التحقيق",exact:true}).click();};
+   await runEvidence("sources");assert.match(await room.locator("#jm-evidence-output").innerText(),/file-service/);
+   await runEvidence("find mfa_denied");assert.match(await room.locator("#jm-evidence-output").innerText(),/E04/);
+   await runEvidence("collect E01 E02 E03 E04 E05 E06 E07");
+   await runEvidence("timeline E01 E02 E03 E04 E05 E06 E07");
+   await runEvidence("conclude suspected");
+   assert.equal(await room.getByRole("button",{name:"راجع الأدلة والتحليل"}).isDisabled(),true);
    await room.locator("textarea").fill("Synthetic training hypothesis; transfer outside the environment is not established.");
    await room.getByRole("button",{name:"راجع الأدلة والتحليل"}).click();
    assert.match(await room.locator(".ct-jm-result").innerText(),/50\s*\/\s*50/);
@@ -74,12 +74,12 @@ try {
    assert.equal(packet.conclusion,"suspected");
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"JM-001 fits viewport");
    await page.screenshot({path:artifacts+"/jm001-evidence-"+viewport.width+".png",fullPage:true});
-   await room.getByRole("button",{name:"إزالة الأخير"}).click();
+   await runEvidence("timeline E01 E02 E03 E04 E05 E06");
    assert.equal(await room.locator(".ct-jm-result").count(),0,"changing an answer invalidates stale review");
    await room.getByRole("button",{name:"إغلاق المعاينة ومسح المحاولة"}).click();
    await room.getByRole("button",{name:"فتح غرفة الأدلة التجريبية"}).click();
    assert.equal(await room.locator("textarea").inputValue(),"");
-   assert.equal(await room.locator("input:checked").count(),0);
+   assert.match(await room.locator("#jm-evidence-status").innerText(),/الأدلة: —/);
    await room.locator("textarea").fill("synthetic-owner-boundary");
    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),beforeRoom,"JM-001 never writes local progress");
    await page.evaluate(()=>window.__suiteFixture.setOwner("jm-fixture-owner"));
