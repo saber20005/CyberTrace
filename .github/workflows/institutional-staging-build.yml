@@ -1,0 +1,36 @@
+name: Institutional staging build
+on:
+  pull_request:
+    paths:
+      - 'src/blackbox/InstitutionalInvestigation*'
+      - 'src/blackbox/institutional*'
+      - 'src/pages/InvestigationLibrary.jsx'
+      - 'public/demo/dec23/**'
+      - 'vite.config.js'
+      - '.github/workflows/institutional-staging-build.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Compile opt-in staging without live credentials
+        run: npm run build
+        env:
+          VITE_INSTITUTIONAL_PILOT_ENABLED: 'true'
+          VITE_BLACKBOX_APPCHECK_ENTERPRISE_SITE_KEY: 'synthetic-build-only-not-real'
+      - name: Confirm institutional code compiled and terminal exists
+        run: |
+          test -f dist/demo/dec23/terminal-engine.mjs
+          find dist/assets -maxdepth 1 -name 'InstitutionalInvestigation-*.js' | grep -q .
+          grep -l 'institutionalPilotAttempt' dist/assets/InstitutionalInvestigation-*.js
