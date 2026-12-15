@@ -63,3 +63,19 @@ export async function unlinkVerifiedAccounts(blackboxUid,cybertraceUid) {
   if(result?.linked!==false)throw new Error("لم يؤكد الخادم إلغاء الربط.");
   return {linked:false,changed:Boolean(result.changed)};
 }
+
+export const institutionalPilotConfigured=identityLinkConfigured&&import.meta.env.VITE_INSTITUTIONAL_PILOT_ENABLED==="true";
+
+export async function readInstitutionalAttempt(blackboxUid,cybertraceUid,attemptId){
+  if(!institutionalPilotConfigured||typeof attemptId!=="string"||!/^[A-Za-z0-9_-]{1,80}$/.test(attemptId))throw Error("pilot unavailable");
+  const call=await createCallable(blackboxUid,cybertraceUid,"institutionalPilotAttempt");
+  return call({action:"read",attemptId});
+}
+export async function submitInstitutionalInvestigation(blackboxUid,cybertraceUid,attemptId,report,consent){
+  if(!institutionalPilotConfigured||typeof attemptId!=="string"||!/^[A-Za-z0-9_-]{1,80}$/.test(attemptId)||typeof report!=="string"||report.trim().length<30||report.length>4000||consent!==true)throw Error("invalid pilot submission");
+  const call=await createCallable(blackboxUid,cybertraceUid,"institutionalPilotAttempt");
+  assertDualIdentity(blackboxUid,cybertraceUid);
+  const user=auth.currentUser,cybertraceIdToken=await getIdToken(user,true);
+  assertDualIdentity(blackboxUid,cybertraceUid);
+  return call({action:"cybertrace",attemptId,report,consent:true,cybertraceIdToken});
+}
