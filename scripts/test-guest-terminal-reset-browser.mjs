@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import process from "node:process";
+import {createServer} from "node:http";
+import {readFile} from "node:fs/promises";
+import {resolve,extname,sep} from "node:path";
+const {chromium}=await import(process.env.CYBERTRACE_PLAYWRIGHT_MODULE||"playwright");
+const root=resolve("public");
+const mime={".html":"text/html; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".svg":"image/svg+xml"};
+const server=createServer(async(req,res)=>{
+ const file=resolve(root,"."+new URL(req.url,"http://localhost").pathname);
+ if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
+ try{res.setHeader("Content-Type",mime[extname(file)]||"application/octet-stream");res.end(await readFile(file));}catch{res.writeHead(404).end();}
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const origin="http://127.0.0.1:"+server.address().port;
+let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CYBERTRACE_CHROMIUM_PATH||undefined,headless:true,args:["--no-sandbox"]});
+ for(const width of [320,390,1440]){
+  const context=await browser.newContext({viewport:{width,height:844}});
+  try{
+   const external=[],errors=[];
+   await context.route("**/*",route=>{if(new URL(route.request().url()).origin===origin)return route.continue();external.push(route.request().url());return route.abort();});
+   const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));
+   await page.goto(origin+"/demo/dec23/index.html?scenario=forensics&exam=1");
+   const command=page.locator("#command"),execute=page.locator("#command-form button"),findings=page.locator("#findings");
+   await execute.waitFor({state:"visible"});
+   assert.equal(await execute.isEnabled(),true);
+   const run=async value=>{await command.fill(value);await execute.click();};
+   const report="Synthetic evidence review and limitations; further verification required. [1] [3] [5] [7]";
+   for(const name of ["metadata.log","audit.log","hashes.log","custody.log"])await run("cat "+name);
+   await findings.fill(report);
+   let dialogs=0;
+   page.once("dialog",async d=>{dialogs++;await d.dismiss();});
+   await run("reset");
+   assert.equal(dialogs,1);
+   assert.equal(await findings.inputValue(),report);
+   await page.locator("#findings-form [type=submit]").click();
+   assert.match(await page.locator("#findings-status").innerText(),/تم استلام تقريرك/);
+   assert.equal(await page.locator("#progress").evaluate(n=>n.value),1);
+   page.once("dialog",async d=>{dialogs++;await d.dismiss();});
+   await page.locator("#reset").click();
+   assert.equal(dialogs,2);
+   assert.equal(await page.locator("#progress").evaluate(n=>n.value),1);
+   page.once("dialog",async d=>{dialogs++;await d.accept();});
+   await run("reset");
+   assert.equal(dialogs,3);
+   assert.equal(await findings.inputValue(),"");
+   assert.equal(await page.locator("#progress").evaluate(n=>n.value),0);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   console.log("PASS guest reset "+width+"px: cancel preserves draft/evidence/progress, confirm resets");
+  }finally{await context.close();}
+ }
+}finally{await browser?.close();await new Promise(r=>server.close(r));}
