@@ -26,10 +26,10 @@ document.querySelectorAll("#steps li").forEach((li,i)=>{li.dataset.complete=Stri
 $("instruction").textContent=s.done?"اكتب report لعرض التقرير.":s.submitted?"اقرأ التفسير، ثم اكتب next.":instructions[next]||"تابع المهمة.";$("done").hidden=!s.done;}
 report.addEventListener("submit",event=>{event.preventDefault();if(guided)return;const s=engine.submitFindings(findings.value);status.textContent=s.output;render(s);});
 nextCase.addEventListener("click",()=>{run("next");if(engine.state().done){write(engine.run("report").output);}});
-function run(raw){if(!raw.trim())return;const command=raw.trim();if(command==="reset"){history=[];cursor=0;findings.value="";status.textContent="";}else{history.push(command);if(history.length>60)history.shift();cursor=history.length;}write($("prompt").textContent+" "+command,true);const s=engine.run(command);if(s.clear)output.replaceChildren();write(s.output);render(s);input.value="";}
+function run(raw){if(!raw.trim())return;const command=raw.trim();if(command==="reset"){if((findings.value.trim()||engine.state().completed>0||engine.state().seen.length>0)&&!window.confirm("إعادة التحقيق ومسح التقرير والتقدم المحلي؟"))return;history=[];cursor=0;findings.value="";status.textContent="";}else{history.push(command);if(history.length>60)history.shift();cursor=history.length;}write($("prompt").textContent+" "+command,true);const s=engine.run(command);if(s.clear)output.replaceChildren();write(s.output);render(s);input.value="";}
 form.addEventListener("submit",e=>{e.preventDefault();run(input.value);input.focus();});
 document.querySelectorAll("[data-run]").forEach(b=>b.addEventListener("click",()=>{run(b.dataset.run);input.focus();}));
 document.querySelectorAll("[data-fill]").forEach(b=>b.addEventListener("click",()=>{input.value=b.dataset.fill;input.focus();}));
 input.addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();cursor=Math.max(0,Math.min(history.length,cursor+(e.key==="ArrowUp"?-1:1)));input.value=history[cursor]||"";}});
-$("reset").addEventListener("click",()=>{if(window.confirm("إعادة التحقيق من البداية؟"))run("reset");});
+$("reset").addEventListener("click",()=>run("reset"));
 write("CyberTrace SOC training shell — simulated / read-only");const s=engine.run("brief");write(s.output);render(s);form.querySelector("button").disabled=false;
