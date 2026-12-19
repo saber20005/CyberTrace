@@ -50,6 +50,33 @@ try{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    console.log("PASS guest reset "+width+"px: cancel preserves draft/evidence/progress, confirm resets");
+   await page.goto(origin+"/demo/dec23/index.html");
+   await execute.waitFor({state:"visible"});
+   assert.match(await page.locator("header p").innerText(),/كم محاولة دخول فشلت/);
+   assert.equal(await page.locator("#fact-fields").isVisible(),true);
+   await run("cat auth.log");await run("cat context.log");
+   await findings.fill("The login sequence requires independent context and verification before deciding.");
+   await page.locator("#findings-form [type=submit]").click();
+   assert.match(await page.locator("#findings-status").innerText(),/أجب عن الحقائق الثلاث/);
+   await page.locator("#fact-count").fill("٢");await page.locator("#fact-time").fill("٠٩:٠٣");await page.locator("#fact-context").fill("CHG-104");
+   await page.locator("#findings-form [type=submit]").click();
+   assert.match(await page.locator("#findings-status").innerText(),/تم استلام تقريرك/);
+   assert.doesNotMatch(await page.locator("#output").innerText(),/مطابق للسجل/);
+   await page.locator("#next-case").click();
+   assert.equal(await page.locator("#fact-context").inputValue(),"");
+   assert.match(await page.locator("#fact-context-label").innerText(),/معرف الجلسة/);
+   await run("cat auth.log");await run("cat context.log");
+   await findings.fill("The sensitive change needs verification and the login does not prove compromise.");
+   await page.locator("#fact-count").fill("12");await page.locator("#fact-time").fill("09:03");await page.locator("#fact-context").fill("login-0903");
+   await page.locator("#findings-form [type=submit]").click();await page.locator("#next-case").click();
+   const review=await page.locator("#output").innerText();
+   assert.match(review,/عدد المحاولات الفاشلة: مطابق للسجل/);assert.match(review,/عدد المحاولات الفاشلة: راجع السجل/);
+   assert.match(review,/معرف الجلسة في سجل التدقيق: مطابق للسجل/);assert.match(review,/ليس تقييمًا للاستنتاج/);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   console.log("PASS both authentication cases and local fact review "+width+"px");
+
   }finally{await context.close();}
  }
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

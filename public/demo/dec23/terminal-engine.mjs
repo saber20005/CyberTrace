@@ -1,7 +1,9 @@
 import {cases as authCases,networkCases,extendedCases,validResponse,decisionText} from "./cases.mjs";
+import {authenticationFacts,reviewFacts,formatFactReview} from "./fact-review.mjs";
 export function createInvestigation({independent=false,scenario="auth",exam=false}={}){
   if(exam)independent=true;
   const network=independent&&scenario==="network",extended=independent&&Object.hasOwn(extendedCases,scenario),cases=extended?extendedCases[scenario]:network?networkCases:authCases;
+  const checkFacts=independent&&!exam&&scenario==="auth";
   let index=0,seen=new Set(),selected=-1,supports="",limits="",decision="",submitted=false,done=false,reports=[],findings="";
   const resetCase=()=>{seen=new Set();selected=-1;supports="";limits="";decision="";submitted=false;findings="";};
   const files=extended?(scenario==="forensics"?{"metadata.log":[0,1],"audit.log":[2,3],"hashes.log":[4,5],"custody.log":[6,7]}:{"access.log":[0,1,2],"authorization.log":[3,4,5],"application.log":[6],"change.log":[7]}):network?{"dns.log":[0,1,2],"flow.log":[3,4,5],"change.log":[6,7],"endpoint.log":[8,9]}:{"auth.log":[0,1,2],"context.log":[3]};
@@ -15,14 +17,16 @@ export function createInvestigation({independent=false,scenario="auth",exam=fals
     // Never include explanations or claim verified execution.
     if(!independent||!exam||!done)return null;
     return reports.map(r=>r.findings);
-  },submitFindings(text){
+  },submitFindings(text,answers){
     if(!independent||done||submitted)return result("الحالة مغلقة.");
     if(!Object.values(files).every(ids=>(exam||scenario==="auth")?ids.every(i=>seen.has(i)):ids.some(i=>seen.has(i))))return result("افحص الأدلة المتاحة في الطرفية قبل التسليم.");
     if(typeof text!=="string"||text.trim().length<30||text.length>2000)return result("اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.");
     const references=(exam||extended)?[...text.matchAll(/\[([1-9][0-9]?)\]/g)].map(m=>Number(m[1])-1):[];
     if((exam||extended)&&(references.some(i=>!seen.has(i))||!Object.values(files).every(ids=>ids.some(i=>references.includes(i)))))return result("اذكر مرجعًا مفحوصًا واحدًا على الأقل لكل مصدر باستخدام رقم السطر بين قوسين مربعين، مثل [رقم].");
-    findings=text.trim();submitted=true;reports.push({findings,explanation:cases[index].explanation,references:[...new Set(references)]});
-    return result("تم استلام تقريرك. لم تُقيّم دقته آليًا.");
+    const facts=checkFacts?reviewFacts(authenticationFacts(index),answers):null;
+    if(checkFacts&&!facts)return result("أجب عن الحقائق الثلاث من السجلات قبل التسليم.");
+    findings=text.trim();submitted=true;reports.push({findings,explanation:cases[index].explanation,references:[...new Set(references)],facts});
+    return result(facts?"تم استلام تقريرك. راجع الحقائق بعد إكمال الحالتين.":"تم استلام تقريرك. لم تُقيّم دقته آليًا.");
   },run(raw){
     if(typeof raw!=="string"||raw.length>560||(/[\r\n]/.test(raw)||raw.includes("\0")))return result("أمر غير صالح.");
     const input=raw.trim();if(!input)return result();
@@ -43,7 +47,7 @@ export function createInvestigation({independent=false,scenario="auth",exam=fals
     if(cmd==="status"&&!arg)return result("الحالات المسلمة: "+reports.length+"/"+cases.length+"\nالدليل: "+(selected<0?"غير مثبت":selected+1)+"\nالملاحظات: "+(Number(!!supports)+Number(!!limits))+"/2\nالقرار: "+(decision||"لم يحدد"));
     if(cmd==="report"&&!arg){
       if(!done)return result("التقرير متاح بعد تسليم جميع الحالات واستخدام next.");
-      return result("أكملت الرحلة التدريبية.\n"+reports.map((r,i)=>independent?"الحالة "+(i+1)+"\n"+r.findings+(r.references?.length?"\nتم التحقق محليًا من وجود مراجع مفحوصة لكل مصدر؛ لا يُقيّم ذلك صحة الاستنتاج.":"")+(exam?"\nامتحان تدريبي: مراجعة بشرية مطلوبة.":"\nمرجع للمراجعة الذاتية بعد التسليم:\n"+r.explanation):"الحالة "+(i+1)+" | "+r.decision+"\nالدليل: "+r.line+"\nيدعم: "+r.supports+"\nلا يثبت: "+r.limits+"\n"+r.explanation).join("\n\n")+"\nإكمال محلي وليس إثبات إتقان.");
+      return result("أكملت الرحلة التدريبية.\n"+reports.map((r,i)=>independent?"الحالة "+(i+1)+"\n"+r.findings+(r.references?.length?"\nتم التحقق محليًا من وجود مراجع مفحوصة لكل مصدر؛ لا يُقيّم ذلك صحة الاستنتاج.":"")+(exam?"\nامتحان تدريبي: مراجعة بشرية مطلوبة.":(r.facts?"\nفحص حقائق السجل:\n"+formatFactReview(r.facts):"")+"\nمرجع للمراجعة الذاتية بعد التسليم:\n"+r.explanation):"الحالة "+(i+1)+" | "+r.decision+"\nالدليل: "+r.line+"\nيدعم: "+r.supports+"\nلا يثبت: "+r.limits+"\n"+r.explanation).join("\n\n")+"\nإكمال محلي وليس إثبات إتقان.");
     }
     if(done)return result("الرحلة مكتملة. استخدم report أو reset.");
     if(cmd==="brief"&&!arg)return result(brief());

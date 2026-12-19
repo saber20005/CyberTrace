@@ -41,14 +41,22 @@ test("independent investigation requires inspected evidence and original free te
  s.run("grep SUCCESS auth.log");
  assert.equal(s.run("decide suspect").decision,"");
  assert.doesNotMatch(s.run("hint").output,/تطابق|السياق المستقل/);
- assert.equal(s.submitFindings("short").submitted,false);
- assert.equal(s.submitFindings(text).completed,1);
- assert.equal(s.submitFindings(text).completed,1);
+ const first={count:"٢",time:"٠٩:٠٣",context:"CHG-104"};
+ assert.equal(s.submitFindings("short",first).submitted,false);
+ assert.equal(s.submitFindings(text).submitted,false);
+ assert.equal(s.submitFindings(text,first).completed,1);
+ assert.equal(s.submitFindings(text,first).completed,1);
+ assert.doesNotMatch(s.run("report").output,/مطابق للسجل/);
  s.run("next");assert.equal(s.submitFindings(text).submitted,false);
  s.run("cat auth.log");s.run("cat context.log");
- assert.equal(s.submitFindings(text).completed,2);
+ assert.equal(s.submitFindings(text,{count:"12",time:"09:03",context:"login-0903"}).completed,2);
  assert.equal(s.run("next").done,true);
- assert.match(s.run("report").output,/My analysis/);
+ const review=s.run("report").output;
+ assert.match(review,/My analysis/);
+ assert.match(review,/عدد المحاولات الفاشلة: مطابق للسجل/);
+ assert.match(review,/عدد المحاولات الفاشلة: راجع السجل/);
+ assert.match(review,/معرف الجلسة في سجل التدقيق: مطابق للسجل/);
+ assert.match(review,/ليس تقييمًا للاستنتاج/);
  assert.equal(s.run("reset").completed,0);
 });
 
