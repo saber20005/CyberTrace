@@ -76,6 +76,34 @@ try{
    assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    console.log("PASS both authentication cases and local fact review "+width+"px");
+   // All assigned independent and exam routes show a question above the terminal.
+   for(const [scenario,expected] of [["network",/أي اتصال يتطلب متابعة/],["forensics",/مقارنة التجزئة وسلسلة الحيازة/],["web",/صلاحية الوصول/],["auth",/تسلسل المصادقة/]]){
+    for(const exam of [false,true]){
+     if(scenario==="auth"&&!exam)continue;
+     await page.goto(origin+"/demo/dec23/index.html?scenario="+scenario+(exam?"&exam=1":""));
+     await execute.waitFor({state:"visible"});assert.equal(await execute.isEnabled(),true);
+     const question=page.locator("#investigation-question");
+     const text=await question.innerText();
+     assert.match(text,expected);assert.match(text,/؟/);assert.doesNotMatch(text,/09:03|CHG-104|R102|0666|198\.51\.100\.21/);
+     assert.equal(await question.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector("#output").getBoundingClientRect().top),true);
+     assert.equal(await findings.getAttribute("aria-describedby"),"investigation-question");
+     assert.equal(await page.locator("#fact-fields").isVisible(),false);
+     assert.equal(await page.locator("#steps").isVisible(),false);
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+     await run("brief");assert((await page.locator("#output").innerText()).includes(text));
+     if(exam)assert.match(await page.locator("#report-note").innerText(),/لا يظهر الحل النموذجي/);
+    }
+   }
+   // Authentication exam must update its question when moving to the second case.
+   await page.goto(origin+"/demo/dec23/index.html?exam=1");
+   await execute.waitFor({state:"visible"});await run("cat auth.log");await run("cat context.log");
+   await findings.fill("Independent synthetic authentication analysis with limits and follow-up. [1] [4]");
+   await page.locator("#findings-form [type=submit]").click();
+   await page.locator("#next-case").click();
+   assert.match(await page.locator("#investigation-question").innerText(),/نشاط الحساب اللاحق/);
+   assert.equal(await findings.inputValue(),"");
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   console.log("PASS scenario-specific question and practical exam case transition "+width+"px");
 
   }finally{await context.close();}
  }

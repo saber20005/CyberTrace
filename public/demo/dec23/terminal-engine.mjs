@@ -1,5 +1,16 @@
 import {cases as authCases,networkCases,extendedCases,validResponse,decisionText} from "./cases.mjs";
 import {authenticationFacts,reviewFacts,formatFactReview} from "./fact-review.mjs";
+// Question only: no fact values, reference conclusions or grading hints.
+export function independentQuestion(scenario,index=0,exam=false){
+ if(scenario==="auth"){
+   if(exam)return index===0?"ما تسلسل المصادقة وما العلاقة بين الأحداث وسياقها؟ ما حدود استنتاجك وما خطوة التحقق التالية؟":"كيف يرتبط نشاط الحساب اللاحق بجلسة الدخول؟ ما الذي يدعم الاشتباه أو يحد منه وما إجراء التحقق المناسب؟";
+   return index===0?"كم محاولة دخول فشلت؟ متى نجح الدخول؟ هل يبرر سجل التغيير النشاط أم يلزم تحقق إضافي؟":"كم محاولة دخول فشلت؟ متى نجح الدخول؟ ما التغيير الحساس المرتبط بالجلسة وما حدود الاستنتاج؟";
+ }
+ if(scenario==="network")return "أي اتصال يتطلب متابعة؟ كيف تربط استعلامات DNS والتدفقات وسجل التغيير والجهاز؟ وما الذي لا تثبته حركة الشبكة وحدها؟";
+ if(scenario==="forensics")return "ما الذي تغيّر في الملف؟ ماذا تدعم مقارنة التجزئة وسلسلة الحيازة، وما حدود الثقة في سلامة الأدلة؟";
+ if(scenario==="web")return "أي طلب يتطلب مراجعة صلاحية الوصول؟ ماذا تدعم سجلات المالك وقرار التفويض والتطبيق، وما الذي لا يثبته رمز الاستجابة وحده؟";
+ return "ما الحدث الذي يستحق المتابعة؟ وما الأدلة التي تدعمه وحدود استنتاجك؟";
+}
 export function createInvestigation({independent=false,scenario="auth",exam=false}={}){
   if(exam)independent=true;
   const network=independent&&scenario==="network",extended=independent&&Object.hasOwn(extendedCases,scenario),cases=extended?extendedCases[scenario]:network?networkCases:authCases;
@@ -10,7 +21,7 @@ export function createInvestigation({independent=false,scenario="auth",exam=fals
   const state=()=>({index,total:cases.length,completed:reports.length,seen:[...seen],selected,hasSupports:!!supports,hasLimits:!!limits,decision,submitted,done});
   const result=(output="",clear=false)=>({output,clear,...state()});
   const rows=ids=>ids.map(i=>(i+1)+" | "+cases[index].lines[i][0]).join("\n");
-  const brief=()=>cases[index].title+"\n"+(independent?(extended?"ورد بلاغ أمني. افحص الأدلة وحدد ما تدعمه وما لا تثبته.":network?"ورد تنبيه على حركة شبكة. افحص الأدلة المتاحة وقدّم تقريرك المستقل.":"وصل تنبيه مصادقة. افحص الأدلة المتاحة وقدّم تقريرك المستقل."):cases[index].context+"\nتنبيه: فشلان في المصادقة ثم نجاح. افحص السجلين قبل الحكم.");
+  const brief=()=>cases[index].title+"\n"+(independent?independentQuestion(scenario,index,exam):cases[index].context+"\nتنبيه: فشلان في المصادقة ثم نجاح. افحص السجلين قبل الحكم.");
   const help=independent?"brief — المهمة\nls — الملفات\ncat <file> — قراءة\ngrep <word> <file> — بحث حرفي\nhead [-n N] <file> / tail [-n N] <file> — عرض جزئي\nwc -l <file> — عد الأسطر\nclear — مسح الشاشة":"brief — المهمة\nls — ملفات الأدلة\ncat auth.log / cat context.log — قراءة\ngrep FAILED auth.log — بحث حرفي\ninspect 1 — مراجعة سطر مفحوص\nevidence 1 — تثبيت سطر مفحوص\nnote supports <نص> — ماذا يدعم الدليل؟\nnote limits <نص> — ماذا لا يثبت؟\ndecide <legitimate|suspect|uncertain> — القرار\nsubmit — التسليم والتفسير\nnext — متابعة\nhint — تلميح\nstatus — التقدم\nreport — التقرير النهائي\nclear — مسح الشاشة\nreset — البدء من جديد";
   return {state,submittedReports(){
     // Read-only snapshot of student-authored reports after all cases finish.

@@ -1,7 +1,9 @@
-import {createInvestigation} from "./terminal-engine.mjs";
+import {createInvestigation,independentQuestion} from "./terminal-engine.mjs";
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),scenario=["network","forensics","web"].includes(params.get("scenario"))?params.get("scenario"):"auth",network=scenario==="network",exam=params.get("exam")==="1",guided=!exam&&scenario==="auth"&&params.get("guided")==="1",engine=createInvestigation({independent:!guided,scenario,exam}),output=$("output"),input=$("command"),form=$("command-form");
 let history=[],cursor=0;
 const report=$("findings-form"),findings=$("findings"),status=$("findings-status"),nextCase=$("next-case");
+const question=document.querySelector("header p");question.id="investigation-question";
+if(!guided){input.setAttribute("aria-describedby","investigation-question");findings.setAttribute("aria-describedby","investigation-question");}
 report.hidden=guided; $("steps").hidden=!guided; $("guided-help").hidden=!guided; document.querySelector(".shortcuts").hidden=!guided;
 const checkFacts=!guided&&!exam&&scenario==="auth",factFields=$("fact-fields"),factCount=$("fact-count"),factTime=$("fact-time"),factContext=$("fact-context"),factInputs=[factCount,factTime,factContext];
 factFields.hidden=!checkFacts;
@@ -17,13 +19,13 @@ if(scenario==="forensics"||scenario==="web"){
 }
 if(exam){
  document.querySelector("header h1").textContent+=" · امتحان تدريبي";
- document.querySelector("header p").textContent="افحص جميع السجلات واكتب تقريرك مع مرجع مفحوص لكل مصدر. لا يظهر الحل النموذجي ولا تُمنح درجة آلية.";
+ $("report-note").textContent="افحص جميع السجلات كاملة واذكر مرجعًا مفحوصًا لكل مصدر. لا يظهر الحل النموذجي في الواجهة ولا تُمنح درجة آلية.";
  findings.placeholder="أدرج أرقام الأسطر بين قوسين مربعين، مثل [1]، مع الاستنتاج وحدوده والإجراء المقترح.";
  const link=document.querySelector("footer a"),target=new URL(link.href);target.searchParams.set("exam","1");link.href=target.href;
 }
 function write(text,command=false){if(!text)return;const el=document.createElement("div");el.className=command?"entry command-entry":"entry";el.textContent=text;output.append(el);while(output.childElementCount>120)output.firstElementChild.remove();output.scrollTop=output.scrollHeight;}
 function render(s){$("progress").max=s.total;$("progress").value=s.completed;$("case-label").textContent=s.done?"المهمة مكتملة":"الحالة "+(s.index+1)+" من "+s.total;$("prompt").textContent="analyst@ct:case-"+(s.index+1)+" $";
-if(!guided){if(s.index!==lastIndex||!s.completed&&!s.submitted&&(findings.disabled||findings.readOnly)){findings.value="";status.textContent="";clearFacts();}if(checkFacts){$("fact-context-label").textContent=s.index===0?"ما معرف سجل التغيير المعتمد؟":"ما معرف الجلسة المرتبطة بالتغيير الحساس؟";document.querySelector("header p").textContent=s.index===0?"كم محاولة دخول فشلت؟ متى نجح الدخول؟ هل يبرر سجل التغيير النشاط أم يلزم تحقق إضافي؟":"كم محاولة دخول فشلت؟ متى نجح الدخول؟ ما التغيير الحساس المرتبط بالجلسة وما حدود الاستنتاج؟";for(const input of factInputs)input.disabled=s.submitted||s.done;}lastIndex=s.index;findings.disabled=!exam&&(s.submitted||s.done);findings.readOnly=exam&&(s.submitted||s.done);report.querySelector("[type=submit]").hidden=s.submitted||s.done;nextCase.hidden=!s.submitted||s.done;nextCase.textContent=s.index+1===s.total?(exam?"عرض تقرير التسليم":"عرض التقرير والمراجعة"):"انتقل إلى الحالة التالية";$("instruction").textContent=s.done?"اكتمل تسليم التقارير محليًا.":s.submitted?"يمكنك متابعة الحالة التالية.":"افحص الأدلة ثم اكتب تقريرك دون إجابات مقترحة.";$("done").hidden=!s.done;return;}
+if(!guided){if(!s.done)question.textContent=independentQuestion(scenario,s.index,exam);if(s.index!==lastIndex||!s.completed&&!s.submitted&&(findings.disabled||findings.readOnly)){findings.value="";status.textContent="";clearFacts();}if(checkFacts){$("fact-context-label").textContent=s.index===0?"ما معرف سجل التغيير المعتمد؟":"ما معرف الجلسة المرتبطة بالتغيير الحساس؟";for(const input of factInputs)input.disabled=s.submitted||s.done;}lastIndex=s.index;findings.disabled=!exam&&(s.submitted||s.done);findings.readOnly=exam&&(s.submitted||s.done);report.querySelector("[type=submit]").hidden=s.submitted||s.done;nextCase.hidden=!s.submitted||s.done;nextCase.textContent=s.index+1===s.total?(exam?"عرض تقرير التسليم":"عرض التقرير والمراجعة"):"انتقل إلى الحالة التالية";$("instruction").textContent=s.done?"اكتمل تسليم التقارير محليًا.":s.submitted?"يمكنك متابعة الحالة التالية.":"افحص الأدلة ثم اكتب تقريرك دون إجابات مقترحة.";$("done").hidden=!s.done;return;}
 const steps=[s.seen.some(i=>i<3),s.seen.includes(3),s.selected>=0,s.hasSupports&&s.hasLimits,!!s.decision,s.submitted];
 const next=steps.indexOf(false);const instructions=["ابدأ بـ ls ثم اقرأ سجل المصادقة.","افحص سجل السياق أيضًا.","ثبّت دليلًا باستخدام evidence ورقم السطر.","اكتب ملاحظتي supports و limits.","سجّل قرارك الأولي باستخدام decide.","سلّم باستخدام submit."];
 document.querySelectorAll("#steps li").forEach((li,i)=>{li.dataset.complete=String(steps[i]);if(i===next&&!s.done)li.setAttribute("aria-current","step");else li.removeAttribute("aria-current");});
