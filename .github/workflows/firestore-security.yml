@@ -25,5 +25,5 @@ jobs:
       - run: npm ci
       - name: Install emulator tools for CI only
         run: npm install --no-save --no-package-lock --no-audit --no-fund firebase-tools@15 @firebase/rules-unit-testing@5
-      - name: Test actual Firestore rules against the local emulator
-        run: ./node_modules/.bin/firebase emulators:exec --config security/firebase.cybertrace-emulator.json --project demo-cybertrace-progress --only firestore 'node --test tests/cybertrace-firestore.emulator.mjs'
+      - name: Test reference rules and dated production snapshot in the local emulator
+        run: ./node_modules/.bin/firebase emulators:exec --config security/firebase.cybertrace-emulator.json --project demo-cybertrace-progress --only firestore 'node --test tests/cybertrace-firestore.emulator.mjs && node --test tests/cybertrace-production-baseline.emulator.mjs'
