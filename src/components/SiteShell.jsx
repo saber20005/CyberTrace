@@ -1,6 +1,10 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import HomeNavbar from "./HomeNavbar";
-import SpotlightPreview from "./SpotlightPreview";
+const SpotlightPreview = lazy(() => import("./SpotlightPreview"));
+function spotlightRequested() {
+  try { return new URL(performance.getEntriesByType("navigation")[0]?.name || location.href).searchParams.get("spotlight-preview") === "1"; }
+  catch { return false; }
+}
 import AppNavigation from "./AppNavigation";
 import { trackEvent } from "../utils/analytics";
 import { getBlackBoxLearningLink } from "../utils/routes";
@@ -36,6 +40,6 @@ export default function SiteShell({ view, children, ...navigation }) {
     </nav>}
     <div id="ct-page-content" className="ct-page-content" data-route={view} key={view} tabIndex={-1} ref={content}>{children}</div>
     {!focusMode && <footer className="ct-site-footer"><strong>CyberTrace</strong><span>تعلّم. حلّل. اتخذ القرار.</span><a href={getBlackBoxLearningLink().url} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("partner_click", { destination: "blackbox", context: view })}>التدريب العملي في BLACKBOX ↗</a><a href="/experience/index.html">تجربة التطبيق والتثبيت</a><small>مساحة تدريب على تحليل الحوادث الأمنية</small></footer>}
-    {!focusMode && <SpotlightPreview view={view} />}
+    {!focusMode && spotlightRequested() && <Suspense fallback={null}><SpotlightPreview view={view} /></Suspense>}
   </div>;
 }
