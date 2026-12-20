@@ -43,6 +43,38 @@ try{
     assert.equal(await page.locator('.library-footer').count(),0,view+' has no duplicated library footer');
     const layout = await page.evaluate(() => ({overflow:document.documentElement.scrollWidth>innerWidth, width:innerWidth, scrollWidth:document.documentElement.scrollWidth, elements:[...document.querySelectorAll('#ct-page-content *')].filter(el=>{const r=el.getBoundingClientRect();return r.width&& (r.left < -1 || r.right > innerWidth+1);}).slice(0,8).map(el=>({tag:el.tagName,cls:el.className,left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right}))}));
     assert.equal(layout.overflow,false,view+' fits '+width+'px '+theme+' '+JSON.stringify(layout));
+    if(view==="journeys" && width<=390){
+     // Exercise expanded and collapsed cards inside the full application shell
+     // (#76), including the high-contrast, extra-large-text theme.
+     const cards=page.locator("details.ct-suite-card");
+     assert.equal(await cards.count(),4);
+     const first=cards.first(),second=cards.nth(1);
+     const measure=async(label)=>{
+      const size=await page.evaluate(()=>{
+       const root=document.documentElement;
+       const visibleControls=[...document.querySelectorAll(".ct-suite-card summary, .ct-suite-card[open] a")];
+       const outside=visibleControls.flatMap(el=>[...el.getClientRects()].filter(r=>r.width>0&&(r.left<-1||r.right>innerWidth+1)).map(r=>({tag:el.tagName,left:r.left,right:r.right})));
+       return {innerWidth,clientWidth:root.clientWidth,scrollWidth:root.scrollWidth,bodyScrollWidth:document.body.scrollWidth,outside};
+      });
+      assert.equal(size.scrollWidth<=size.innerWidth,true,label+" document "+JSON.stringify(size));
+      assert.equal(size.bodyScrollWidth<=size.innerWidth,true,label+" body "+JSON.stringify(size));
+      assert.deepEqual(size.outside,[],label+" visible controls");
+      console.log("PASS full-page journeys "+width+"px "+theme+" "+label+" "+JSON.stringify(size));
+     };
+     assert.equal(await first.evaluate(node=>node.open),true);
+     await measure("first-open");
+     await first.locator("summary").click();
+     assert.equal(await first.evaluate(node=>node.open),false);
+     await measure("first-collapsed");
+     await second.locator("summary").click();
+     assert.equal(await second.evaluate(node=>node.open),true);
+     await measure("second-open");
+     await second.locator("summary").click();
+     await first.locator("summary").click();
+     assert.equal(await second.evaluate(node=>node.open),false);
+     assert.equal(await first.evaluate(node=>node.open),true);
+     await measure("restored");
+    }
     if([390,1440].includes(width)&&theme==="dark"&&["home","library","journeys","settings","auth"].includes(view))await page.screenshot({path:artifacts+'/'+view+'-'+width+'.png',fullPage:true});
     if(width===390&&theme==="light"&&["library","settings"].includes(view))await page.screenshot({path:artifacts+'/'+view+'-light-'+width+'.png',fullPage:true});
    }
