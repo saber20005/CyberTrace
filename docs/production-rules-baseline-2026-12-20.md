@@ -17,3 +17,9 @@ Scope: read-only authorized Firebase Console inspection of project `cybertrace-4
 6. Owner approval is required for the live rules publication, with exact candidate hash, fresh ruleset ID, approved staging results, backup and rollback procedure. Re-read the production rules after publication and repeat ordinary authorized smoke tests; no live access probing using real user records.
 
 The dated fixture is intentionally under tests, with no deployable root Firebase configuration. No live rules publication is authorized by this document. Track remaining release evidence in issue #91.
+
+## Historical compatibility gate (emulator only)
+
+`tests/cybertrace-rules-compatibility.emulator.mjs` writes three synthetic records through the exact dated observed rules, then changes the local emulator rules to the strict reference and exercises the actual `mergeCloudProgress` client boundary. The examples isolate a retired/unknown but syntactically valid ID, a historical attempt count above the reference cap, and XP above its cap. A rejected write is not a data loss event, but can stop later cloud sync. This is a synthetic compatibility test, not proof real users have these records.
+
+The test compares a **review-only additive candidate**, constructed from the reference with the dated progress match copied verbatim. It retains the existing basic progress envelope (including existing limits), owner isolation, and the reference's separately bounded staged matches; no stricter historical progress migration is assumed. The candidate is constructed only inside the local emulator test, is not an approved deployable rules file, and no staged flags are activated. The original snapshot and stricter reference are unchanged. Any live proposal needs a fresh active ruleset export, evidence from authorized disposable staging users, approved migration/rollback and App Check verification. Do not publish from this test.
