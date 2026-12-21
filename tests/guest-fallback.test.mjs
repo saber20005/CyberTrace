@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createFallback} from "../public/demo/dec23/fallback-engine.mjs";
+const report = "Synthetic investigation: correlation needs independent confirmation. [4] [6]";
+test("fallback requires complete evidence and citations, then permits free-text review", () => {
+  const shell = createFallback();
+  assert.match(shell.run("ls"), /auth\.log.*audit\.log/);
+  assert.equal(shell.submit(report).ok, false);
+  assert.match(shell.run("grep DENIED auth.log"), /2 \|.*DENIED/);
+  shell.run("cat audit.log");
+  assert.equal(shell.state().complete, false);
+  assert.equal(shell.submit(report).ok, false);
+  shell.run("cat auth.log");
+  assert.equal(shell.state().complete, true);
+  assert.equal(shell.submit("short [4] [6]").ok, false);
+  assert.equal(shell.submit(report.replace("[6]", "[4]")).ok, false);
+  assert.equal(shell.submit(report + " [99]").ok, false);
+  const result = shell.submit(report);
+  assert.equal(result.ok, true);
+  assert.match(result.reference, /لا يثبت/);
+  assert.equal(shell.submit(report).ok, false);
+  assert.equal(createFallback().state().submitted, false);
+});
+test("fallback rejects nonexistent files and commands without executing anything or marking evidence", () => {
+  const shell = createFallback();
+  assert.match(shell.run("cat ../../etc/passwd"), /غير موجود/);
+  assert.match(shell.run("curl https://example.invalid"), /غير مدعوم/);
+  assert.match(shell.run("grep NO_MATCH auth.log"), /لا توجد/);
+  assert.deepEqual(shell.state().inspected, []);
+});
+test("standalone fallback is independent, no selection controls or external submission/persistence", () => {
+  const read = name => readFileSync(new URL("../public/demo/dec23/" + name, import.meta.url), "utf8");
+  const html = read("fallback.html"), ui = read("fallback-ui.mjs"), engine = read("fallback-engine.mjs");
+  assert.match(html, /connect-src 'none'; form-action 'none'/);
+  assert.match(html, /id="review" hidden/);
+  assert.match(html, /fallback-ui\.mjs/);
+  assert.doesNotMatch(html, /type="(?:checkbox|radio)"|<select|<script[^>]+src="https?:/);
+  for (const text of [ui,engine]) assert.doesNotMatch(text, /\b(?:fetch|localStorage|sessionStorage|indexedDB|sendBeacon|innerHTML|firebase|WebSocket|XMLHttpRequest)\b/);
+  assert.match(read("index.html"), /href="\.\/fallback\.html"/);
+});
