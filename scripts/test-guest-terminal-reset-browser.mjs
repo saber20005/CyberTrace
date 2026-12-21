@@ -76,6 +76,37 @@ try{
    assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    console.log("PASS both authentication cases and local fact review "+width+"px");
+   // Independent contingency route must not depend on the primary terminal engine.
+   await page.route("**/demo/dec23/terminal-engine.mjs",route=>route.abort());
+   await page.goto(origin+"/demo/dec23/fallback.html");
+   await execute.waitFor({state:"visible"});assert.equal(await execute.isEnabled(),true);
+   assert.equal(await page.locator("input[type=radio], input[type=checkbox], select").count(),0);
+   const fallbackReport="Synthetic evidence correlation: verify session ownership and authorization before containment. [4] [6]";
+   await findings.fill(fallbackReport);
+   await page.locator("#findings-form [type=submit]").click();
+   assert.match(await page.locator("#findings-status").innerText(),/افحص جميع/);
+   assert.equal(await page.locator("#review").isVisible(),false);
+   await run("cat auth.log");await run("cat audit.log");
+   await findings.fill(fallbackReport.replace("[6]","[5]"));
+   await page.locator("#findings-form [type=submit]").click();
+   assert.match(await page.locator("#findings-status").innerText(),/كل سجل/);
+   await findings.fill(fallbackReport);
+   await page.locator("#findings-form [type=submit]").click();
+   assert.equal(await page.locator("#review").isVisible(),true);
+   assert.match(await page.locator("#reference").innerText(),/لا يثبت/);
+   assert.equal(await page.locator("#findings").inputValue(),fallbackReport);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+   assert.deepEqual(await context.cookies(),[]);
+   page.once("dialog",async d=>d.dismiss());await page.locator("#reset").click();
+   assert.equal(await page.locator("#review").isVisible(),true);
+   page.once("dialog",async d=>d.accept());await page.locator("#reset").click();
+   assert.equal(await page.locator("#review").isVisible(),false);
+   assert.equal(await findings.inputValue(),"");
+   await page.reload();assert.equal(await findings.inputValue(),"");
+   await page.unroute("**/demo/dec23/terminal-engine.mjs");
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   console.log("PASS independent fallback "+width+"px: evidence gate, citations, report, reset, no external requests/storage");
    // All assigned independent and exam routes show a question above the terminal.
    for(const [scenario,expected] of [["network",/أي اتصال يتطلب متابعة/],["forensics",/مقارنة التجزئة وسلسلة الحيازة/],["web",/صلاحية الوصول/],["auth",/تسلسل المصادقة/]]){
     for(const exam of [false,true]){
@@ -108,3 +139,4 @@ try{
   }finally{await context.close();}
  }
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
+
