@@ -18,7 +18,8 @@ export function createInvestigation({independent=false,scenario="auth",exam=fals
   let index=0,seen=new Set(),selected=-1,supports="",limits="",decision="",submitted=false,done=false,reports=[],findings="";
   const resetCase=()=>{seen=new Set();selected=-1;supports="";limits="";decision="";submitted=false;findings="";};
   const files=extended?(scenario==="forensics"?{"metadata.log":[0,1],"audit.log":[2,3],"hashes.log":[4,5],"custody.log":[6,7]}:{"access.log":[0,1,2],"authorization.log":[3,4,5],"application.log":[6],"change.log":[7]}):network?{"dns.log":[0,1,2],"flow.log":[3,4,5],"change.log":[6,7],"endpoint.log":[8,9]}:{"auth.log":[0,1,2],"context.log":[3]};
-  const state=()=>({index,total:cases.length,completed:reports.length,seen:[...seen],selected,hasSupports:!!supports,hasLimits:!!limits,decision,submitted,done});
+  const inspectionReady=()=>Object.values(files).every(ids=>(exam||scenario==="auth")?ids.every(i=>seen.has(i)):ids.some(i=>seen.has(i)));
+  const state=()=>({index,total:cases.length,completed:reports.length,seen:[...seen],selected,hasSupports:!!supports,hasLimits:!!limits,decision,submitted,done,sources:Object.keys(files),inspectionReady:inspectionReady(),question:independent?independentQuestion(scenario,index,exam):null});
   const result=(output="",clear=false)=>({output,clear,...state()});
   const rows=ids=>ids.map(i=>(i+1)+" | "+cases[index].lines[i][0]).join("\n");
   const brief=()=>cases[index].title+"\n"+(independent?independentQuestion(scenario,index,exam):cases[index].context+"\nتنبيه: فشلان في المصادقة ثم نجاح. افحص السجلين قبل الحكم.");
@@ -30,7 +31,7 @@ export function createInvestigation({independent=false,scenario="auth",exam=fals
     return reports.map(r=>r.findings);
   },submitFindings(text,answers){
     if(!independent||done||submitted)return result("الحالة مغلقة.");
-    if(!Object.values(files).every(ids=>(exam||scenario==="auth")?ids.every(i=>seen.has(i)):ids.some(i=>seen.has(i))))return result("افحص الأدلة المتاحة في الطرفية قبل التسليم.");
+    if(!inspectionReady())return result("افحص الأدلة المتاحة في الطرفية قبل التسليم.");
     if(typeof text!=="string"||text.trim().length<30||text.length>2000)return result("اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.");
     const references=(exam||extended)?[...text.matchAll(/\[([1-9][0-9]?)\]/g)].map(m=>Number(m[1])-1):[];
     if((exam||extended)&&(references.some(i=>!seen.has(i))||!Object.values(files).every(ids=>ids.some(i=>references.includes(i)))))return result("اذكر مرجعًا مفحوصًا واحدًا على الأقل لكل مصدر باستخدام رقم السطر بين قوسين مربعين، مثل [رقم].");

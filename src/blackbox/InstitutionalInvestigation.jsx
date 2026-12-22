@@ -63,9 +63,10 @@ function Investigation({bb,ct}){
   {assignment&&<p>الموعد النهائي: {new Date(assignment.deadlineMs).toLocaleString("ar-JO")}</p>}
   {assignment?.state==="blackbox_submitted"&&snapshot&&<>
     <p>الحالات المسلّمة: {snapshot.completed} / {snapshot.total}</p>
+    {!snapshot.done&&<section aria-labelledby="ct-pilot-mission"><h3 id="ct-pilot-mission">تكليف المحلّل — الحالة {snapshot.index+1}</h3><p>افحص جميع مصادر الأدلة كاملة، ثم اكتب تقريرًا يجيب عن الأسئلة التالية. اذكر رقم سطر مفحوص من كل مصدر وحدود الاستنتاج والإجراء المقترح.</p><ol>{(snapshot.question||"").match(/[^؟]+؟/g)?.map((text,index)=><li key={index}>{text.trim()}</li>)}</ol><p>السجلات المطلوبة: {snapshot.sources?.join("، ")}. الأوامر المتاحة عبر help.</p><p role="status">{snapshot.inspectionReady?"استوفيت شرط فحص المصادر.":"افحص المصادر المطلوبة كاملة."}</p></section>}
     <pre role="log" dir="ltr">{lines.join("\n")}</pre>
     {!snapshot.done&&<form onSubmit={run}><label htmlFor="ct-pilot-command">أمر الطرفية</label><input id="ct-pilot-command" dir="ltr" value={command} maxLength={560} onChange={e=>setCommand(e.target.value)} autoComplete="off"/><button>تنفيذ</button></form>}
-    {!snapshot.done&&!snapshot.submitted&&<form onSubmit={submitLocal}><label htmlFor="ct-pilot-report">تقرير الحالة — استشهد بالأسطر المفحوصة بصيغة [رقم]</label><textarea id="ct-pilot-report" rows={6} minLength={30} maxLength={1900} required value={report} onChange={e=>setReport(e.target.value)}/><button>سلّم التقرير محليًا</button></form>}
+    {!snapshot.done&&!snapshot.submitted&&<form onSubmit={submitLocal}><label htmlFor="ct-pilot-report">تقرير الحالة — أجب عن أسئلة التكليف بالترتيب واستشهد بالأسطر المفحوصة بصيغة [رقم]</label><textarea id="ct-pilot-report" rows={6} minLength={30} maxLength={1900} required value={report} onChange={e=>setReport(e.target.value)}/><button>سلّم التقرير محليًا</button></form>}
     {!snapshot.done&&snapshot.submitted&&<button type="button" onClick={advance}>متابعة</button>}
     {snapshot.done&&<><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> أوافق على إرسال نصوص تقاريري إلى المركز للمراجعة البشرية.</label><button type="button" disabled={!consent||busy} onClick={send}>إرسال التقارير المؤسسية</button></>}
   </>}

@@ -16,27 +16,27 @@
   <header>
     <small>BLACKBOX Lab / CyberTrace · تحقيق احتياطي مستقل · INC-0417</small>
     <h1>تحقيق في نشاط دخول مشبوه</h1>
-    <p id="question">ما تسلسل أحداث المصادقة والنشاط اللاحق؟ أي أدلة تربطهما، وما حدود الاستنتاج؟ اقترح خطوة تحقق أو احتواء مبرّرة.</p>
-    <p>استخدم الطرفية لقراءة السجلين، ثم اكتب تقريرك بلغتك مع مراجع الأدلة بين قوسين مربعين مثل [رقم].</p>
+    <div>أنت محلّل SOC. وصلك تنبيه مصادقة ونشاط حساب لاحق. مطلوب منك ربط الأحداث من السجلين وتحديد ما يحتاج إلى تحقق أو احتواء.</div>
+    <section id="question" class="mission-questions"><h2>أسئلة التحقيق</h2><ol><li>ما تسلسل أحداث المصادقة والنشاط اللاحق؟</li><li>أي أدلة تربطهما، وما حدود الاستنتاج؟</li><li>ما خطوة التحقق أو الاحتواء المبرّرة؟</li></ol></section>
     <small>بيانات تدريب خيالية ومحاكاة قراءة فقط. لا حساب ولا إرسال للإجابات ولا حفظ بعد إعادة التحميل.</small>
   </header>
   <div class="layout">
     <section class="panel terminal" aria-labelledby="terminal-title">
       <div class="bar"><h2 id="terminal-title">SOC Terminal</h2><span>● SIMULATION</span></div>
-      <div id="output" role="log" aria-label="مخرجات طرفية التحقيق" aria-live="polite" tabindex="0"></div>
+      <section class="mission-start" aria-labelledby="mission-start-title"><h3 id="mission-start-title">كيف تبدأ؟</h3><p>استخدم <code>ls</code> لعرض الملفات، ثم اقرأ <code>auth.log</code> و<code>audit.log</code> كاملين باستخدام <code>cat</code>.</p><details><summary>مساعدة في الأوامر</summary><p><code>help</code> يعرض الأوامر، و<code>cat</code> متبوعًا باسم الملف يعرض محتواه.</p></details></section><div id="output" role="log" aria-label="مخرجات طرفية التحقيق" aria-live="polite" tabindex="0"></div>
       <form id="command-form" dir="ltr">
         <label id="prompt" for="command">analyst@ct:INC-0417 $</label>
         <div class="input-row"><input id="command" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="اكتب الأمر" aria-label="أمر الطرفية" aria-describedby="question"><button type="submit" disabled>تنفيذ</button></div>
       </form>
-      <button type="button" id="reset" disabled>إعادة التحقيق</button>
+      <div class="terminal-actions"><button type="button" id="reset" disabled>إعادة التحقيق</button><a href="#findings">انتقل إلى التقرير ↓</a></div>
       <p><small>اكتب <code>help</code> لمعرفة الأوامر المدعومة.</small></p>
     </section>
     <section class="panel" aria-labelledby="mission-title">
       <h2 id="mission-title">تقرير المحلّل</h2>
       <p id="progress" role="status">افحص السجلات قبل التسليم.</p>
       <form id="findings-form" class="findings-form">
-        <label for="findings">تقريرك التحليلي</label>
-        <textarea id="findings" required minlength="30" maxlength="2000" rows="8" autocomplete="off" aria-describedby="question" placeholder="اكتب الأحداث، الأدلة، استنتاجك، حدوده، والإجراء المقترح."></textarea>
+        <label for="findings">تقريرك التحليلي — أجب بالترتيب</label><ol class="report-prompts"><li>اذكر تسلسل الأحداث.</li><li>اربطها بالأدلة وحدود الاستنتاج.</li><li>اقترح خطوة تحقق أو احتواء مبرّرة.</li></ol><p id="reference-instructions">اذكر رقم سطر مفحوص من كل سجل بين قوسين مربعين، مثل [رقم].</p>
+        <textarea id="findings" required minlength="30" maxlength="2000" rows="8" autocomplete="off" aria-describedby="question reference-instructions" placeholder="اكتب الأحداث، الأدلة، استنتاجك، حدوده، والإجراء المقترح."></textarea>
         <small>مراجعة تعليمية محلية، لا درجة أو شهادة معتمدة.</small>
         <button type="submit" disabled>سلّم التقرير</button>
         <p id="findings-status" role="status"></p>
