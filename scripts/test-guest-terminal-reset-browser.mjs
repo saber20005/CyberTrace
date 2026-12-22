@@ -67,6 +67,7 @@ try{
    await page.locator("#findings-form [type=submit]").click();
    assert.match(await page.locator("#findings-status").innerText(),/تم استلام تقريرك/);
    assert.doesNotMatch(await page.locator("#output").innerText(),/مطابق للسجل/);
+   assert.equal(await page.locator("#instruction").innerText(),"يمكنك متابعة الحالة التالية.");
    await page.locator("#next-case").click();
    assert.equal(await page.locator("#fact-context").inputValue(),"");
    assert.match(await page.locator("#fact-context-label").innerText(),/معرف الجلسة/);
@@ -75,7 +76,10 @@ try{
    await run("cat auth.log");await run("cat context.log");
    await findings.fill("The sensitive change needs verification and the login does not prove compromise.");
    await page.locator("#fact-count").fill("12");await page.locator("#fact-time").fill("09:03");await page.locator("#fact-context").fill("login-0903");
-   await page.locator("#findings-form [type=submit]").click();await page.locator("#next-case").click();
+   await page.locator("#findings-form [type=submit]").click();
+   assert.equal(await page.locator("#instruction").innerText(),"اكتمل تسليم الحالات. اعرض التقرير والمراجعة.");
+   assert.equal(await page.locator("#next-case").innerText(),"عرض التقرير والمراجعة");
+   await page.locator("#next-case").click();
    const review=await page.locator("#output").innerText();
    assert.match(review,/عدد المحاولات الفاشلة: مطابق للسجل/);assert.match(review,/عدد المحاولات الفاشلة: راجع السجل/);
    assert.match(review,/معرف الجلسة في سجل التدقيق: مطابق للسجل/);assert.match(review,/ليس تقييمًا للاستنتاج/);
