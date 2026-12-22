@@ -52,9 +52,14 @@ try{
    console.log("PASS guest reset "+width+"px: cancel preserves draft/evidence/progress, confirm resets");
    await page.goto(origin+"/demo/dec23/index.html");
    await execute.waitFor({state:"visible"});
-   assert.match(await page.locator("header p").innerText(),/كم محاولة دخول فشلت/);
+   assert.match(await page.locator("#mission-questions").innerText(),/كم محاولة دخول فشلت/);
+   assert.equal(await page.locator("#mission-questions li").count(),4);
+   assert.match(await page.locator("#mission-context").innerText(),/أنت محلّل SOC/);
+   assert.match(await page.locator("#mission-sources").innerText(),/auth\.log.*context\.log/);
+   assert.equal(await page.locator("#inspection-status").getAttribute("data-ready"),"false");
+   assert.deepEqual(await page.locator("#findings-form input, #findings").evaluateAll(n=>n.map(x=>x.id)),["fact-count","fact-time","fact-context","findings"]);
    assert.equal(await page.locator("#fact-fields").isVisible(),true);
-   await run("cat auth.log");await run("cat context.log");
+   await run("cat auth.log");assert.equal(await page.locator("#inspection-status").getAttribute("data-ready"),"false");await run("cat context.log");assert.equal(await page.locator("#inspection-status").getAttribute("data-ready"),"true");
    await findings.fill("The login sequence requires independent context and verification before deciding.");
    await page.locator("#findings-form [type=submit]").click();
    assert.match(await page.locator("#findings-status").innerText(),/أجب عن الحقائق الثلاث/);
@@ -65,6 +70,8 @@ try{
    await page.locator("#next-case").click();
    assert.equal(await page.locator("#fact-context").inputValue(),"");
    assert.match(await page.locator("#fact-context-label").innerText(),/معرف الجلسة/);
+   assert.match(await page.locator("#mission-questions").innerText(),/معرف الجلسة/);
+   assert.equal(await page.locator("#inspection-status").getAttribute("data-ready"),"false");
    await run("cat auth.log");await run("cat context.log");
    await findings.fill("The sensitive change needs verification and the login does not prove compromise.");
    await page.locator("#fact-count").fill("12");await page.locator("#fact-time").fill("09:03");await page.locator("#fact-context").fill("login-0903");
@@ -81,6 +88,9 @@ try{
    await page.goto(origin+"/demo/dec23/fallback.html");
    await execute.waitFor({state:"visible"});assert.equal(await execute.isEnabled(),true);
    assert.equal(await page.locator("input[type=radio], input[type=checkbox], select").count(),0);
+   assert.match(await page.locator(".mission-start").innerText(),/auth\.log.*audit\.log/);
+   assert.equal(await page.locator("#question li").count(),3);
+   assert.doesNotMatch(await page.locator("#question").innerText(),/09:03|CHG-104/);
    const fallbackReport="Synthetic evidence correlation: verify session ownership and authorization before containment. [4] [6]";
    await findings.fill(fallbackReport);
    await page.locator("#findings-form [type=submit]").click();
@@ -117,11 +127,15 @@ try{
      const text=await question.innerText();
      assert.match(text,expected);assert.match(text,/؟/);assert.doesNotMatch(text,/09:03|CHG-104|R102|0666|198\.51\.100\.21/);
      assert.equal(await question.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector("#output").getBoundingClientRect().top),true);
-     assert.equal(await findings.getAttribute("aria-describedby"),"investigation-question");
+     assert.equal(await findings.getAttribute("aria-describedby"),"report-prompts report-instructions");
+     assert.equal(await page.locator("#mission-method").isVisible(),!exam);
+     assert.equal(await page.locator("#inspection-status").getAttribute("data-ready"),"false");
+     assert.match(await page.locator("#mission-context").innerText(),/أنت محلّل/);
+     assert.deepEqual(await page.locator("#mission-questions li").allTextContents(),await page.locator("#report-prompts li").allTextContents());
      assert.equal(await page.locator("#fact-fields").isVisible(),false);
      assert.equal(await page.locator("#steps").isVisible(),false);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-     await run("brief");assert((await page.locator("#output").innerText()).includes(text));
+     await run("brief");const briefOutput=await page.locator("#output").innerText();for(const prompt of await page.locator("#mission-questions li").allTextContents())assert(briefOutput.includes(prompt));
      if(exam)assert.match(await page.locator("#report-note").innerText(),/لا يظهر الحل النموذجي/);
     }
    }
