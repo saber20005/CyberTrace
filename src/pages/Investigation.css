@@ -88,6 +88,13 @@
   font-size: 0.875rem;
 }
 
+.inv-header-uri {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .inv-card .terminal-dots {
   display: flex;
   gap: 6px;
@@ -172,6 +179,8 @@
 }
 
 .inv-question {
+  margin-top: 0;
+  font-weight: 600;
   font-size: 0.875rem;
   color: var(--ct-fg);
   margin-bottom: 16px;

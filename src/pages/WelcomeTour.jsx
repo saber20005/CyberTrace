@@ -67,7 +67,7 @@ export default function WelcomeTour({onSkip,onHome,onLibrary,onSoc,onCertificate
               <div className="ct-tour-screen-tag">◉ TRAINING SIMULATION</div>
               <h2>{["كل تحقيق يبدأ بسؤال","افهم ما حدث","رتّب إشارات الخطر","التعلم يحتاج دليلًا","المهمة التالية لك"][step]}</h2>
               <div className="ct-tour-wave" aria-hidden="true"><span/><span/><span/><span/><span/><span/><span/></div>
-              <div className="ct-tour-visual-grid"><div><small>الوضع</small><strong>SAFE / DEMO</strong></div><div><small>الخطوة</small><strong>{step+1} / 5</strong></div></div>
+              <div className="ct-tour-visual-grid"><div><small>الوضع</small><strong>SAFE / DEMO</strong></div><div><small>الخطوة</small><strong dir="ltr">{step+1} / 5</strong></div></div>
               <div className="ct-tour-event"><span aria-hidden="true">◈</span><div><strong>{["تعرّف على البيئة","محاولة دخول غير معتادة","أولوية استجابة","توثيق التقدم","مسارك التدريبي"][step]}</strong><small>تفاعل تجريبي فقط — لا يغيّر بياناتك</small></div></div>
               </>}
             </div>

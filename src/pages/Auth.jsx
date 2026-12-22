@@ -164,7 +164,7 @@ function Auth({ embedded = false, onBack }) {
             </div>
           ) : (
             <>
-              <p className="auth-line">
+              <p className="auth-line" dir="ltr">
                 <span className="green">$</span>{" "}
                 {isReset ? "auth --reset-password" : isSignup ? "register --new-analyst" : "login --analyst"}
               </p>
