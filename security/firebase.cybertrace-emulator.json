@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "rules": "security/firestore.cybertrace-progress.rules"
+    "rules": "firestore.cybertrace-progress.rules"
   },
   "emulators": {
     "firestore": {

@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "rules": "security/firestore.current.rules"
+    "rules": "firestore.current.rules"
   },
   "emulators": {
     "firestore": {

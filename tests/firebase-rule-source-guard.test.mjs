@@ -12,8 +12,8 @@ function fixtures(){
  const put=(path,content)=>{const full=join(root,path);mkdirSync(join(full,".."),{recursive:true});writeFileSync(full,content);};
  put("security/firestore.current.rules","// LEGACY REFERENCE ONLY — DO NOT DEPLOY\nrules_version='2';");
  put("security/firestore.cybertrace-progress.rules","// This is a reference ruleset\nrules_version='2';");
- put("security/firebase.emulator.json",JSON.stringify({firestore:{rules:"security/firestore.current.rules"},emulators:{firestore:{host:"127.0.0.1"},ui:{enabled:false}}}));
- put("security/firebase.cybertrace-emulator.json",JSON.stringify({firestore:{rules:"security/firestore.cybertrace-progress.rules"},emulators:{firestore:{host:"127.0.0.1"},ui:{enabled:false}}}));
+ put("security/firebase.emulator.json",JSON.stringify({firestore:{rules:"firestore.current.rules"},emulators:{firestore:{host:"127.0.0.1"},ui:{enabled:false}}}));
+ put("security/firebase.cybertrace-emulator.json",JSON.stringify({firestore:{rules:"firestore.cybertrace-progress.rules"},emulators:{firestore:{host:"127.0.0.1"},ui:{enabled:false}}}));
  return {root,put,done:()=>rmSync(root,{recursive:true,force:true})};
 }
 test("checked-in CyberTrace legacy and reference rules stay clearly non-deployable",()=>{

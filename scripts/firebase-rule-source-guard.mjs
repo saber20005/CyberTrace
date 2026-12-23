@@ -1,6 +1,6 @@
 // Repository-only guard. Never invokes Firebase, accepts credentials, or reads production data.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 const LEGACY = "security/firestore.current.rules";
 const REFERENCE = "security/firestore.cybertrace-progress.rules";
@@ -23,7 +23,8 @@ export function auditFirebaseRuleSources(root) {
     if(!exists(root,config)) { errors.push("Missing required emulator-only configuration: "+config); continue; }
     try {
       const parsed=JSON.parse(read(root,config));
-      if(parsed.firestore?.rules!==rulePath) errors.push("Unexpected rules source in emulator configuration: "+config);
+      // The Firebase CLI resolves the rules file relative to the config file.
+      if(parsed.firestore?.rules!==basename(rulePath)) errors.push("Unexpected rules source in emulator configuration: "+config);
       if(parsed.emulators?.firestore?.host!=="127.0.0.1") errors.push("Emulator config must bind only to localhost: "+config);
       if(parsed.emulators?.ui?.enabled!==false) errors.push("Emulator UI must remain off: "+config);
     } catch { errors.push("Malformed emulator configuration: "+config); }
