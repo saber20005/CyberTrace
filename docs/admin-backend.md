@@ -2,7 +2,7 @@
 
 ## Current state
 
-PR #23 introduced a client-side claim-gated admin shell. This branch adds `GET /api/admin/summary`, a server-side Firebase ID token signature and claim check with Google's Secure Token public signing certificates. This endpoint **does not** return real statistics yet: it returns `metrics: null` deliberately.
+The legacy `GET /api/admin/summary` endpoint validates the Firebase ID token and confirms the administrator's current role and session with Firebase Auth. It uses the same read-only Workload Identity Federation configuration as [account metrics](admin-auth-metrics.md) for the account lookup. The legacy endpoint returns `metrics: null`.
 
 ## Calling the endpoint
 
@@ -14,7 +14,7 @@ CyberTrace's investigation progress and scores are currently stored locally in t
 
 Before displaying real metrics, implement server-side result submissions validated against canonical case IDs and scoring rules, persist append-only completion records in a protected Firestore collection, and aggregate server-side. For user counts use a privileged Firebase Admin SDK service credential on Vercel (environment secret or workload identity, never VITE_ variables). For audit records use server-generated timestamps, actor UID, action, target, and outcome; never accept arbitrary actor fields from the browser.
 
-Do not ship write operations or user-level records until authorization, rate limiting, privacy retention, and Firestore Security Rules have been tested. Revalidate admin claims on every privileged request. Revocation-aware checks require additional design: this first stage checks signature and token expiry but does not query revoked-token state.
+The current-account check rejects disabled accounts, removed roles, and sessions at or before the revocation cutoff. With missing credentials, an unavailable lookup, or outside production, the legacy endpoint returns `503`. Verify production access with a designated administrator account after reviewing the federation configuration.
 
 ## Tests
 
