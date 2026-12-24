@@ -1,10 +1,17 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import HomeNavbar from "./HomeNavbar";
-import SpotlightPreview from "./SpotlightPreview";
 import AppNavigation from "./AppNavigation";
 import { trackEvent } from "../utils/analytics";
 import { getBlackBoxLearningLink } from "../utils/routes";
 import "./SiteShell.css";
+
+const SpotlightPreview = lazy(() => import("./SpotlightPreview"));
+
+function spotlightRequested() {
+  if (typeof window === "undefined") return false;
+  const initialURL = window.performance.getEntriesByType?.("navigation")?.[0]?.name || window.location.href;
+  return new URL(initialURL).searchParams.get("spotlight-preview") === "1";
+}
 
 const PAGE_LABELS = Object.freeze({
   library: "مكتبة التحقيقات", labs:"مكتبة المختبرات", operations:"مركز العمليات الأمنية", journeys: "المسارات المشتركة", soc: "مناوبات SOC",
@@ -16,6 +23,7 @@ const PAGE_LABELS = Object.freeze({
 // Shared presentation only. Route ownership, authentication and results stay in App.
 export default function SiteShell({ view, children, ...navigation }) {
   const content = useRef(null);
+  const [showSpotlight] = useState(spotlightRequested);
   const focusMode = view === "investigation";
   const currentLabel = Object.hasOwn(PAGE_LABELS, view) ? PAGE_LABELS[view] : "مساحة التدريب";
   useEffect(() => {
@@ -36,6 +44,6 @@ export default function SiteShell({ view, children, ...navigation }) {
     </nav>}
     <div id="ct-page-content" className="ct-page-content" data-route={view} key={view} tabIndex={-1} ref={content}>{children}</div>
     {!focusMode && <footer className="ct-site-footer"><strong>CyberTrace</strong><span>تعلّم. حلّل. اتخذ القرار.</span><a href={getBlackBoxLearningLink().url} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("partner_click", { destination: "blackbox", context: view })}>التدريب العملي في BLACKBOX ↗</a><a href="/experience/index.html">تجربة التطبيق والتثبيت</a><small>مساحة تدريب على تحليل الحوادث الأمنية</small></footer>}
-    {!focusMode && <SpotlightPreview view={view} />}
+    {!focusMode && showSpotlight && <Suspense fallback={null}><SpotlightPreview view={view} /></Suspense>}
   </div>;
 }

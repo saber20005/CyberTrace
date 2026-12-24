@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { animateNavigation } from "./utils/navigationMotion.js";
 import "./App.css";
-import TrainingDashboard from "./components/TrainingDashboard";
 import "./styles/design-system.css";
 import "./styles/page-layout.css";
 import "./styles/royal-gold-theme.css";
@@ -29,6 +28,7 @@ const JointCertificatePreview = lazy(() => import("./pages/JointCertificatePrevi
 const SocOperationsPage = lazy(() => import("./pages/SocOperationsPage"));
 const SocShift = lazy(() => import("./pages/SocShift"));
 const VerifiedSoc = lazy(() => import("./pages/VerifiedSoc"));
+const TrainingDashboard = lazy(() => import("./components/TrainingDashboard"));
 import SiteShell from "./components/SiteShell";
 import ProgressSyncPanel from "./components/ProgressSyncPanel";
 import LoadingScreen from "./components/LoadingScreen";
@@ -322,7 +322,9 @@ function App() {
       <main>
         {cloudSyncPanel}
         {legacyNotice && <section role="status" style={{margin:"1rem auto",padding:"1rem",maxWidth:900,border:"1px solid #4d728d",borderRadius:12}}><p>توجد نتائج تدريب قديمة محفوظة على هذا المتصفح دون هوية حساب مؤكدة. لن تُنسب لأي حساب تلقائيًا. استوردها فقط إذا كانت تخص حسابك الحالي.</p><button type="button" onClick={() => { if (!window.confirm("هل تؤكد أن النتائج القديمة تخص حساب CyberTrace الحالي؟ لا يمكن التحقق من مالكها السابق.")) return; const ok=importLegacyProgress(); if (ok) { setLegacyNotice(false); window.location.reload(); } else window.alert("تعذّر الاستيراد، أو توجد نتائج مسبقًا لهذا الحساب. لم تُحذف البيانات القديمة."); }}>استيراد نتائجي القديمة لهذا الحساب</button><button type="button" onClick={() => setLegacyNotice(false)}>ليس الآن</button></section>}
-        <TrainingDashboard cases={CASES} onStart={item=>startInvestigation(item,"home","dashboard")} onLibrary={goLibrary} onLabs={()=>navigate({view:"labs"})} onSoc={()=>navigate({view:"soc"})} onJourneys={()=>navigate({view:"journeys"})} onCertificates={()=>navigate({view:"certificates"})} onTour={()=>navigate({view:"welcome"})}/>
+        <Suspense fallback={<LoadingScreen inline message="جارٍ فتح مساحة التدريب..."/>}>
+          <TrainingDashboard cases={CASES} onStart={item=>startInvestigation(item,"home","dashboard")} onLibrary={goLibrary} onLabs={()=>navigate({view:"labs"})} onSoc={()=>navigate({view:"soc"})} onJourneys={()=>navigate({view:"journeys"})} onCertificates={()=>navigate({view:"certificates"})} onTour={()=>navigate({view:"welcome"})}/>
+        </Suspense>
         <section className="ct-learning-hub" aria-label="دليل المنصة">
           <details id="about"><summary>عن CyberTrace</summary><p>منصة تدريب عربية على التحقيق في الحوادث الأمنية باستخدام سجلات وأدلة اصطناعية. النتائج التعليمية المحلية لا تمثل شهادات مهنية موثقة.</p></details>
           <details id="how"><summary>كيف أبدأ التدريب؟</summary><p>افحص الأدلة واتخذ القرار. تدرّب في المختبرات أو اتبع المسارات المشتركة.</p></details>
