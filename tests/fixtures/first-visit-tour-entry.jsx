@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {createRoot} from "react-dom/client";
 import WelcomeTour from "../../src/pages/WelcomeTour.jsx";
-import {shouldOpenFirstVisitTour,finishFirstVisitTour} from "../../src/utils/firstVisitTour.js";
+import {finishFirstVisitTour} from "../../src/utils/firstVisitTour.js";
 import {readRoute} from "../../src/utils/routes.js";
 import {applyUIPreferences,readUIPreferences} from "../../src/utils/uiPreferences.js";
 import "../../src/App.css";
@@ -12,7 +12,7 @@ applyUIPreferences(readUIPreferences());
 export function Fixture(){
  const [view,setView]=useState(()=>{
   const route=readRoute(window.location.href);
-  return route.view==="welcome"||shouldOpenFirstVisitTour(route)?"tour":route.view;
+  return route.view==="welcome"?"tour":route.view;
  });
  const leave=to=>{finishFirstVisitTour();setView(to);};
  if(view==="tour")return <WelcomeTour onSkip={()=>leave("home")} onHome={()=>leave("home")}

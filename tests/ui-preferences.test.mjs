@@ -4,6 +4,10 @@ import { readFileSync } from "node:fs";
 import { readRoute, createRouteURL } from "../src/utils/routes.js";
 import { UI_PREFERENCES_KEY,DEFAULT_UI_PREFERENCES,UI_PRESETS,applyUIPreset,normalizeUIPreferences,readUIPreferences,saveUIPreferences,applyUIPreferences } from "../src/utils/uiPreferences.js";
 const memory=()=>{const map=new Map();return {getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),keys:()=>[...map.keys()]};};
+test("the default CyberTrace brand accent is gold",()=>{
+ const css=readFileSync(new URL("../src/styles/design-system.css",import.meta.url),"utf8");
+ assert.match(css,/:root\s*\{[^}]*--ct-gold:\s*#d5a56c\s*;/i);
+});
 test("settings remains a public route with existing navigation",()=>{
  assert.equal(readRoute("https://cybertracelab.dev/?view=settings").view,"settings");
  assert.equal(createRouteURL({view:"settings"},"https://cybertracelab.dev/").searchParams.get("view"),"settings");

@@ -23,7 +23,6 @@ try{
   });
   const fixture=origin+"/tests/fixtures/page-presentation.html";
   await page.goto(fixture,{waitUntil:"domcontentloaded"});
-  await page.getByRole("button",{name:/تخطي الجولة/}).click();
   await page.locator(".ct-site-shell").waitFor({state:"visible"});
   await page.locator("h1").first().waitFor({state:"visible"});
   const navigate=async(view,extra={})=>{

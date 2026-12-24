@@ -10,16 +10,8 @@ const STEPS = [
  {selector:'[data-ct-spotlight="soc"]',title:"انتقل إلى مركز SOC",description:"اضغط «مناوبات SOC» لتصل إلى التنبيهات الفعلية للموقع. الجولة لا ترسل أي استجابة ولا تُسجّل درجات."}
 ];
 
-function previewRequested(){
- try {
-  const navigation=window.performance.getEntriesByType("navigation")[0]?.name;
-  return new URL(navigation || window.location.href).searchParams.get("spotlight-preview")==="1";
- } catch {return false;}
-}
-
 export default function SpotlightPreview({view}){
- const [enabled]=useState(previewRequested);
- const [active,setActive]=useState(enabled);
+ const [active,setActive]=useState(true);
  const [index,setIndex]=useState(0);
  const [geometry,setGeometry]=useState(null);
  const [missing,setMissing]=useState(false);
@@ -29,7 +21,7 @@ export default function SpotlightPreview({view}){
  const restart=()=>{setIndex(0);setMissing(false);setActive(true);};
  useEffect(()=>{if(active)skipRef.current?.focus({preventScroll:true});},[active]);
  useEffect(()=>{
-  if(!enabled||!active||finished)return undefined;
+  if(!active||finished)return undefined;
   const update=()=>{
    const target=[...document.querySelectorAll(STEPS[index].selector)].find(node=>node.getBoundingClientRect().width>0);
    const r=target?.getBoundingClientRect();
@@ -76,9 +68,9 @@ export default function SpotlightPreview({view}){
   window.addEventListener("scroll",schedule,true);
   return ()=>{watcher.disconnect();cancelAnimationFrame(positionFrame.current);
    window.removeEventListener("resize",schedule);window.removeEventListener("scroll",schedule,true);};
- },[enabled,active,index,view,finished]);
+ },[active,index,view,finished]);
  useEffect(()=>{
-  if(!enabled||!active)return undefined;
+  if(!active)return undefined;
   const onClick=event=>{
    if(panel.current?.contains(event.target))return;
    const target=targetRef.current;
@@ -95,8 +87,7 @@ export default function SpotlightPreview({view}){
   document.addEventListener("click",onClick,true);
   document.addEventListener("keydown",onKey,true);
   return ()=>{document.removeEventListener("click",onClick,true);document.removeEventListener("keydown",onKey,true);};
- },[enabled,active,index,finished]);
- if(!enabled)return null;
+ },[active,index,finished]);
  return createPortal(<>
   <button type="button" className="ct-sp-replay" onClick={restart}>◉ إعادة الجولة الضوئية</button>
   {active&&<div className="ct-sp-overlay" dir="rtl" data-ct-spotlight-preview>

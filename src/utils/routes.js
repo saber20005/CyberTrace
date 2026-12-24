@@ -7,6 +7,12 @@ function parseURL(value) {
   catch { return new URL(SITE_ORIGIN); }
 }
 
+export function isSpotlightPreviewRequested() {
+  if (typeof window === "undefined") return false;
+  const initialURL = window.performance.getEntriesByType?.("navigation")?.[0]?.name || window.location.href;
+  return parseURL(initialURL).searchParams.get("spotlight-preview") === "1";
+}
+
 export function readRoute(value, cases = []) {
   const parsed = parseURL(value);
   if (parsed.pathname === "/admin") return { view: "admin" };

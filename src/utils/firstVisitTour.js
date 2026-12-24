@@ -17,10 +17,6 @@ function sessionStore() {
 export function hasFinishedFirstVisitTour(local = localStore(), session = sessionStore()) {
   return safeRead(local) || safeRead(session);
 }
-export function shouldOpenFirstVisitTour(route, local = localStore(), session = sessionStore()) {
-  // Never interrupt deep links, log-in recovery, certificate verification or existing investigations.
-  return route?.view === "home" && !hasFinishedFirstVisitTour(local, session);
-}
 export function finishFirstVisitTour(local = localStore(), session = sessionStore()) {
   let saved = false;
   for (const store of [local, session]) {

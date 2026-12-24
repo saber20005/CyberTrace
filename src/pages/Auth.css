@@ -319,11 +319,9 @@
   .auth-showcase-switch { transition: none!important;transform: none!important; }
 }
 
-/* Refined glass surface: visual-only; do not alter Firebase forms or Google sign-in. */
-.auth-screen .auth-card{background: var(--ct-surface);border: 1px solid var(--ct-border);box-shadow: 0 24px 80px #05060899,0 0 0 1px #e5c99d14;backdrop-filter: blur(15px);}
+/* Solid account surface using the case desk palette. */
+.auth-screen .auth-card{background: var(--ct-surface);border: 1px solid var(--ct-border);box-shadow: var(--ct-shadow);}
 .auth-screen .auth-showcase{background: color-mix(in srgb,var(--ct-gold) 7%,var(--ct-surface-deep));}
 .auth-screen .auth-form input{background: var(--ct-surface-deep);transition: border-color .18s,box-shadow .18s;}
-.auth-screen .auth-form input:focus-visible{border-color: var(--ct-gold-bright);box-shadow: 0 0 0 3px #eac39230;}
-.auth-screen .auth-submit{box-shadow: 0 8px 24px #d5a56c18;}
-@supports not (backdrop-filter:blur(1px)){.auth-screen .auth-card{background: var(--ct-surface);}}
+.auth-screen .auth-form input:focus-visible{border-color: var(--ct-gold-bright);box-shadow: 0 0 0 3px color-mix(in srgb,var(--ct-gold) 24%,transparent);}
 @media(prefers-reduced-motion:reduce){.auth-screen :is(button,input){transition: none!important;transform: none!important;}}
