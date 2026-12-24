@@ -25,6 +25,8 @@
 .ct-page-content { flex: 1; min-width: 0; background: var(--ct-bg); isolation: isolate; }
 .ct-page-content:focus { outline: none; }
 .ct-page-content > .app { min-height: 0; }
+.ct-site-shell[data-ct-view=home] .ct-page-content { min-height: 100svh; }
+.ct-site-shell[data-ct-view=home] .ct-loading--inline { min-height: calc(100svh - 5rem); }
 .ct-skip-link {
   position: fixed;
   top: -6rem;
