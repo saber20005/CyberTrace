@@ -1,18 +1,18 @@
 /* Shared presentation tokens. Authentication, storage and scoring live elsewhere. */
 :root {
   color-scheme: dark;
-  --ct-bg: #141821;
-  --ct-bg-elevated: #1b2230;
-  --ct-surface: #21293a;
-  --ct-surface-deep: #161d2b;
-  --ct-border: #3b455a;
-  --ct-border-strong: #75829b;
-  --ct-gold: #adbaff;
-  --ct-gold-bright: #c7d1ff;
-  --ct-on-accent: #161d38;
-  --ct-fg: #f1f1f6;
-  --ct-muted: #b8c0d2;
-  --ct-muted-blue: #b5c7e0;
+  --ct-bg: #111318;
+  --ct-bg-elevated: #191c23;
+  --ct-surface: #20242c;
+  --ct-surface-deep: #151920;
+  --ct-border: #363d48;
+  --ct-border-strong: #687382;
+  --ct-gold: #d5a56c;
+  --ct-gold-bright: #f0c68f;
+  --ct-on-accent: #191613;
+  --ct-fg: #f2f0ed;
+  --ct-muted: #b9c0cb;
+  --ct-muted-blue: #b5c8d8;
   --ct-success: #91d2b6;
   --ct-danger: #f4a29a;
   --ct-radius: 8px;

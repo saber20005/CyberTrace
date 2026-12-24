@@ -5,8 +5,8 @@
   gap: .8rem;
   min-height: 100svh;
   padding: 1.5rem;
-  background: var(--ct-bg, #141821);
-  color: var(--ct-fg, #f1f1f6);
+  background: var(--ct-bg, #111318);
+  color: var(--ct-fg, #f2f0ed);
   text-align: center;
 }
 .ct-loading--inline { min-height: 18rem; background: transparent; }
@@ -15,18 +15,18 @@
   place-items: center;
   width: 3rem;
   height: 3rem;
-  border: 1px solid var(--ct-border-strong, #75829b);
-  border-block-start: 3px solid var(--ct-gold, #adbaff);
-  color: var(--ct-gold-bright, #c7d1ff);
+  border: 1px solid var(--ct-border-strong, #687382);
+  border-block-start: 3px solid var(--ct-gold, #d5a56c);
+  color: var(--ct-gold-bright, #f0c68f);
   font: 600 .75rem ui-monospace, monospace;
 }
 .ct-loading__name { font: 700 1.1rem/1.5 system-ui, sans-serif; }
-.ct-loading__detail { color: var(--ct-muted, #b8c0d2); font-size: .875rem; }
-.ct-loading__bar { width: 2rem; height: 2px; background: var(--ct-gold, #adbaff); }
+.ct-loading__detail { color: var(--ct-muted, #b9c0cb); font-size: .875rem; }
+.ct-loading__bar { width: 2rem; height: 2px; background: var(--ct-gold, #d5a56c); }
 .ct-loading__retry {
   min-height: 2.75rem;
   padding: .5rem 1rem;
-  border: 1px solid var(--ct-gold, #adbaff);
+  border: 1px solid var(--ct-gold, #d5a56c);
   background: transparent;
   color: inherit;
 }
