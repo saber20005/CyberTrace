@@ -249,19 +249,16 @@ try {
       assert.equal(await page.getByLabel('حالة الإنجاز', { exact: true }).inputValue(), 'new');
       await page.waitForFunction(() => document.activeElement?.closest('[data-case-id="INC-0417"]'));
       assert.equal(Math.abs((await page.evaluate(() => scrollY)) - previousScroll) < 140, true, "Back returns near the source card");
-      // Test the decorative pointer glow only AFTER the Back/focus restoration assertion.
-      // An earlier hover auto-scrolls the case card and changes the scroll baseline.
+      // Hover after checking scroll restoration, since Playwright may scroll the card into view.
       await card.hover({position:{x:40,y:48}});
-      const glow = await card.evaluate(el => ({
-        pseudo:getComputedStyle(el,'::before').content,
-        pointer:getComputedStyle(el,'::before').pointerEvents,
-        position:getComputedStyle(el).position,
-        x:el.style.getPropertyValue('--ct-case-glow-x')
+      const effect = await card.evaluate(el => ({
+        overlay: getComputedStyle(el, '::before').backgroundImage,
+        pointerPosition: el.style.getPropertyValue('--ct-case-glow-x'),
+        focused: el.matches(':focus-within'),
       }));
-      assert.notEqual(glow.pseudo,'none','case card renders a soft decorative spotlight');
-      assert.equal(glow.pointer,'none','case glow never intercepts clicks');
-      assert.equal(glow.position,'relative','glow does not alter card layout');
-      assert.ok(Math.abs(parseFloat(glow.x) - 40) <= 2,'pointer-following glow tolerates card border and fractional CSS pixels');
+      assert.equal(effect.overlay, 'none', 'case cards use a solid surface on hover');
+      assert.equal(effect.pointerPosition, '', 'hover does not track the pointer position');
+      assert.equal(effect.focused, true, 'visual hover feedback preserves the restored keyboard focus');
 
 
       await searchOpener.click();
