@@ -134,6 +134,9 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     try {
       await page.goto(origin + "/tests/fixtures/page-presentation.html", { waitUntil: "domcontentloaded" });
+      await waitForView(page, "home", "#ct-dashboard-title");
+      assert.equal(await page.locator("#ct-tour-heading").count(), 0, "new guests reach the case desk directly");
+      await page.locator(".ct-desk-links").getByRole("button", { name: "الجولة التعريفية" }).click();
       await page.locator("#ct-tour-heading").waitFor({ state: "visible" });
       assert.equal(await page.locator(".ct-app-dock:visible").count(), 0, "onboarding keeps its focused navigation");
       await page.getByRole("button", { name: /تخطي الجولة/ }).click();

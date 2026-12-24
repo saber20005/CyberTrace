@@ -5,8 +5,8 @@ import "./AppNavigation.css";
 
 function Icon({ name, ...props }) {
   const paths = {
-    home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v12h5v-7h4v7h5V9"/></>,
-    library: <><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></>,
+    home: <><path d="M4 4h16v16H4zM4 9h16M9 9v11"/><path d="M12 13h5m-5 3h3"/></>,
+    library: <><path d="M3 6h7l2 2h9v11H3z"/><path d="M7 12h10m-10 4h6"/></>,
     search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>,
     soc: <><path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7Z"/><path d="m8 12 3 3 5-6"/></>,
     certificates: <><circle cx="12" cy="9" r="6"/><path d="m8 14-1 8 5-3 5 3-1-8"/></>,
@@ -100,7 +100,7 @@ export default function AppNavigation({ view, onHome, onLibrary, onLabs, onCerti
     { view: "certificates", label: "الشهادات", icon: "certificates", action: onCertificates },
   ];
   return <>
-    {["home", "library"].includes(view) && <div className="ct-discovery-search">
+    {view === "library" && <div className="ct-discovery-search">
       <button type="button" className="ct-discovery-search-open" onClick={open} aria-haspopup="dialog" aria-controls="ct-content-search">
         <span className="ct-discovery-search-icon"><Icon name="search"/></span>
         <span><strong>ما الذي تريد التحقيق فيه؟</strong><small>ابحث عن حالة، مهارة أو قسم</small></span>

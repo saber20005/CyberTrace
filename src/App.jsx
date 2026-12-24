@@ -2,11 +2,12 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { animateNavigation } from "./utils/navigationMotion.js";
 import "./App.css";
+import TrainingDashboard from "./components/TrainingDashboard";
 import "./styles/design-system.css";
 import "./styles/page-layout.css";
 import "./styles/royal-gold-theme.css";
 import { applyUIPreferences, readUIPreferences } from "./utils/uiPreferences.js";
-import { shouldOpenFirstVisitTour, finishFirstVisitTour } from "./utils/firstVisitTour.js";
+import { finishFirstVisitTour } from "./utils/firstVisitTour.js";
 const Auth = lazy(() => import("./pages/Auth"));
 const Settings = lazy(() => import("./pages/Settings"));
 const WelcomeTour = lazy(() => import("./pages/WelcomeTour"));
@@ -30,7 +31,6 @@ const SocShift = lazy(() => import("./pages/SocShift"));
 const VerifiedSoc = lazy(() => import("./pages/VerifiedSoc"));
 import SiteShell from "./components/SiteShell";
 import ProgressSyncPanel from "./components/ProgressSyncPanel";
-const TrainingDashboard = lazy(() => import("./components/TrainingDashboard"));
 import LoadingScreen from "./components/LoadingScreen";
 import { CASES } from "./data/cases";
 import { pickRandomCase } from "./utils/caseProgress";
@@ -71,7 +71,6 @@ function App() {
   const blackBox = useBlackBox();
   useEffect(() => { applyUIPreferences(readUIPreferences()); }, []);
   const [route, setRoute] = useState(routeAtLocation);
-  const [showFirstVisitTour, setShowFirstVisitTour] = useState(() => shouldOpenFirstVisitTour(routeAtLocation()));
   const [investigationRun, setInvestigationRun] = useState(0);
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
@@ -187,7 +186,6 @@ function App() {
   const goLibrary = () => navigate({ view: "library" });
   const finishTourAndGo = nextView => {
     finishFirstVisitTour();
-    setShowFirstVisitTour(false);
     navigate({ view: nextView });
   };
 
@@ -255,9 +253,7 @@ function App() {
     return <LoadingScreen message="جارٍ التحقق من حساب التدريب..." />;
   }
 
-  // A first-visit introduction only intercepts the plain home entry. Direct links,
-  // account recovery, investigations and certificate verification remain untouched.
-  if (view === "welcome" || (view === "home" && showFirstVisitTour)) {
+  if (view === "welcome") {
     return <Suspense fallback={<LoadingScreen inline message="جارٍ تجهيز جولتك الأولى..." />}><WelcomeTour
       onSkip={() => finishTourAndGo("home")}
       onHome={() => finishTourAndGo("home")}
@@ -326,7 +322,7 @@ function App() {
       <main>
         {cloudSyncPanel}
         {legacyNotice && <section role="status" style={{margin:"1rem auto",padding:"1rem",maxWidth:900,border:"1px solid #4d728d",borderRadius:12}}><p>توجد نتائج تدريب قديمة محفوظة على هذا المتصفح دون هوية حساب مؤكدة. لن تُنسب لأي حساب تلقائيًا. استوردها فقط إذا كانت تخص حسابك الحالي.</p><button type="button" onClick={() => { if (!window.confirm("هل تؤكد أن النتائج القديمة تخص حساب CyberTrace الحالي؟ لا يمكن التحقق من مالكها السابق.")) return; const ok=importLegacyProgress(); if (ok) { setLegacyNotice(false); window.location.reload(); } else window.alert("تعذّر الاستيراد، أو توجد نتائج مسبقًا لهذا الحساب. لم تُحذف البيانات القديمة."); }}>استيراد نتائجي القديمة لهذا الحساب</button><button type="button" onClick={() => setLegacyNotice(false)}>ليس الآن</button></section>}
-        <Suspense fallback={<LoadingScreen inline message="جارٍ فتح مساحة التدريب..."/>}><TrainingDashboard cases={CASES} onStart={item=>startInvestigation(item,"home","dashboard")} onLibrary={goLibrary} onLabs={()=>navigate({view:"labs"})} onSoc={()=>navigate({view:"soc"})} onJourneys={()=>navigate({view:"journeys"})} onCertificates={()=>navigate({view:"certificates"})}/></Suspense>
+        <TrainingDashboard cases={CASES} onStart={item=>startInvestigation(item,"home","dashboard")} onLibrary={goLibrary} onLabs={()=>navigate({view:"labs"})} onSoc={()=>navigate({view:"soc"})} onJourneys={()=>navigate({view:"journeys"})} onCertificates={()=>navigate({view:"certificates"})} onTour={()=>navigate({view:"welcome"})}/>
         <section className="ct-learning-hub" aria-label="دليل المنصة">
           <details id="about"><summary>عن CyberTrace</summary><p>منصة تدريب عربية على التحقيق في الحوادث الأمنية باستخدام سجلات وأدلة اصطناعية. النتائج التعليمية المحلية لا تمثل شهادات مهنية موثقة.</p></details>
           <details id="how"><summary>كيف أبدأ التدريب؟</summary><p>افحص الأدلة واتخذ القرار. تدرّب في المختبرات أو اتبع المسارات المشتركة.</p></details>
