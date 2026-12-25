@@ -182,7 +182,7 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
               <span></span>
               <span></span>
             </div>
-            <span>cybertrace://investigation/{caseData.id}</span>
+            <span className="inv-header-uri" dir="ltr">cybertrace://investigation/{caseData.id}</span>
           </div>
 
           <div className="inv-body">
@@ -221,9 +221,9 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
                   <span className="green">$</span> {caseData.logCommand}
                 </p>
 
-                <p className="inv-question" id="evidence-task">
+                <h1 className="inv-question" id="evidence-task">
                   <span className="yellow">!</span> {caseData.evidenceQuestion}
-                </p>
+                </h1>
                 {hasAdvancedWorkspace && details.difficulty === "beginner" && <p className="inv-task-guidance">اقرأ السجل الأساسي أدناه، ثم اختر الدليل. يمكنك فتح أدوات التحليل الإضافية للمقارنة وتدوين فرضيتك.</p>}
 
                 {hasAdvancedWorkspace && details.difficulty !== "beginner" ? <InvestigationWorkspace caseId={caseData.id} syncUid={syncUid} /> : <div className="inv-log" tabIndex={0} role="region" aria-label="السجل الأساسي للتحقيق">
