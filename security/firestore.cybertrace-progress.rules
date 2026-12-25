@@ -18,7 +18,7 @@ service cloud.firestore {
         && row.attempts is int && row.attempts >= 1 && row.attempts <= 1000000
         && row.lastScore is int && row.lastScore >= 0 && row.lastScore <= 70
         && row.bestScore is int && row.bestScore >= row.lastScore && row.bestScore <= 70
-        && row.lastCompletedAt is string && row.lastCompletedAt.size() <= 40;
+        && row.lastCompletedAt is string && row.lastCompletedAt.size() > 0 && row.lastCompletedAt.size() <= 40;
     }
     function validResults(rows) {
       return rows is map && rows.keys().hasOnly(caseIds())
@@ -98,15 +98,20 @@ service cloud.firestore {
       allow update: if owner(uid) && validSocDocument(request.resource.data, shiftId)
         && request.resource.data.revision == resource.data.revision + 1;
     }
-    function validSocArchive(uid, archiveId, shiftId) {
+    function validSocArchiveDocs(uid, archiveId, shiftId) {
       let current = get(/databases/$(database)/documents/cybertraceUsers/$(uid)/socSessions/$(shiftId)).data;
       let after = getAfter(/databases/$(database)/documents/cybertraceUsers/$(uid)/socSessions/$(shiftId)).data;
       return validSocDocument(request.resource.data, shiftId)
         && archiveId == shiftId + '-' + string(current.revision)
         && request.resource.data == current && after.revision == current.revision + 1;
     }
+    function validSocArchive(uid, archiveId, shiftId) {
+      return exists(/databases/$(database)/documents/cybertraceUsers/$(uid)/socSessions/$(shiftId))
+        && existsAfter(/databases/$(database)/documents/cybertraceUsers/$(uid)/socSessions/$(shiftId))
+        && validSocArchiveDocs(uid, archiveId, shiftId);
+    }
     match /cybertraceUsers/{uid}/socArchives/{archiveId} {
-      allow get: if owner(uid);
+      allow get: if owner(uid) && archiveId.matches('SOC-SHIFT-0[1-3]-[0-9]+');
       allow list, update, delete: if false;
       allow create: if owner(uid) && (
         (archiveId.matches('SOC-SHIFT-01-[0-9]+') && validSocArchive(uid, archiveId, 'SOC-SHIFT-01'))
@@ -155,25 +160,31 @@ service cloud.firestore {
         && (ids.size() < 11 || (ids[10] is string && ids[10].size() <= 64))
         && (ids.size() < 12 || (ids[11] is string && ids[11].size() <= 64));
     }
-    function validPending(data, caseId) {
-      let p = data.pending;
-      let a = p.attempt;
-      return caseId in caseIds()
-        && data.keys().hasAll(['schemaVersion','revision','pending'])
-        && data.keys().hasOnly(['schemaVersion','revision','pending'])
-        && data.schemaVersion == 1 && data.revision is int && data.revision >= 1 && data.revision <= 1000000
-        && p is map && p.keys().hasAll(['schemaVersion','caseId','signature','completionStamp','updatedAt','attempt'])
-        && p.keys().hasOnly(['schemaVersion','caseId','signature','completionStamp','updatedAt','attempt'])
-        && p.schemaVersion == 1 && p.caseId == caseId
-        && p.signature is string && p.signature.size() <= 16
-        && (p.completionStamp == null || (p.completionStamp is string && p.completionStamp.size() <= 80))
-        && p.updatedAt is int && p.updatedAt > 0
-        && a is map && a.keys().hasAll(['step','selectedEvidenceId','evidenceChecked','selectedDecisionId','wrongEvidenceIds','evidenceOrder','decisionOrder'])
+    function validPendingAttempt(a) {
+      return a is map
+        && a.keys().hasAll(['step','selectedEvidenceId','evidenceChecked','selectedDecisionId','wrongEvidenceIds','evidenceOrder','decisionOrder'])
         && a.keys().hasOnly(['step','selectedEvidenceId','evidenceChecked','selectedDecisionId','wrongEvidenceIds','evidenceOrder','decisionOrder'])
         && a.step is int && a.step in [0,1,2] && a.evidenceChecked is bool
         && (a.selectedEvidenceId == null || (a.selectedEvidenceId is string && a.selectedEvidenceId.size() <= 64))
         && (a.selectedDecisionId == null || (a.selectedDecisionId is string && a.selectedDecisionId.size() <= 64))
         && pendingIds(a.wrongEvidenceIds) && pendingIds(a.evidenceOrder) && pendingIds(a.decisionOrder);
+    }
+    function validPendingEnvelope(p, caseId) {
+      return p is map
+        && p.keys().hasAll(['schemaVersion','caseId','signature','completionStamp','updatedAt','attempt'])
+        && p.keys().hasOnly(['schemaVersion','caseId','signature','completionStamp','updatedAt','attempt'])
+        && p.schemaVersion == 1 && p.caseId == caseId
+        && p.signature is string && p.signature.size() <= 16
+        && (p.completionStamp == null || (p.completionStamp is string && p.completionStamp.size() <= 80))
+        && p.updatedAt is int && p.updatedAt > 0
+        && validPendingAttempt(p.attempt);
+    }
+    function validPending(data, caseId) {
+      return caseId in caseIds()
+        && data.keys().hasAll(['schemaVersion','revision','pending'])
+        && data.keys().hasOnly(['schemaVersion','revision','pending'])
+        && data.schemaVersion == 1 && data.revision is int && data.revision >= 1 && data.revision <= 1000000
+        && validPendingEnvelope(data.pending, caseId);
     }
     match /cybertraceUsers/{uid}/pendingAttempts/{caseId} {
       allow get: if owner(uid) && caseId in caseIds();
