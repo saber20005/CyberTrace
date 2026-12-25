@@ -36,6 +36,9 @@ try {
    assert.equal(await panels.count(),4,"all four journeys exist");
    const labs=page.locator(".ct-purple-lab-card");
    assert.equal(await labs.count(),2,"two independent lab cards");
+   const resume=page.locator('[data-training-resume]');
+   assert.equal(await resume.getByRole('link').getAttribute('href'),'?case=INC-0417');
+   assert.ok((await resume.boundingBox()).y < (await labs.first().boundingBox()).y);
    assert.equal(await page.locator(".ct-suite-card").count(),4,"lab cards are not journey progress cards");
    for(const [id,caseId] of [["PT-001","INC-1101"],["PT-002","INC-0417"]]){
     const card=page.locator('[data-purple-lab="'+id+'"]');
@@ -145,6 +148,8 @@ try {
    await page.evaluate(({firstRead,envelope})=>window.__journeySDK.emit(firstRead,envelope),{firstRead,envelope});
    await page.waitForFunction(()=>document.querySelector(".ct-suite-status")?.textContent.includes("3 / 4"));
    assert.match(await panels.first().locator(".ct-suite-next").innerText(),/التحقق من سلامة الأدلة/);
+   assert.equal(await resume.locator('progress').getAttribute('value'),'3');
+   assert.equal(await resume.getByRole('link').getAttribute('href'),'https://blackboxlab.dev/?view=tracks&track=integrity');
    assert.equal(await page.locator("[data-suite-state=completed]").count(),2,"only matching practical track steps complete; no score-based lab credit");
    await page.screenshot({path:artifacts+"/suite-linked-"+viewport.width+".png",fullPage:true});
    assert.equal((await page.locator("body").innerText()).includes("PRIVATE_"),false,"lab private fields never rendered");

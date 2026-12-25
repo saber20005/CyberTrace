@@ -16,7 +16,14 @@ export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
  const results=getCaseResults();
  const completed=new Set(getCompletedCaseIds());
  const statusOf=id=>Object.hasOwn(results,id)?"scored":completed.has(id)?"historical":"not-started";
- const sample=cyberJourneyProgress(SUITE_PATHWAYS[0],statusOf,bridge.status);
+ const journeys=SUITE_PATHWAYS.map(path=>({path,summary:cyberJourneyProgress(path,statusOf,bridge.status)}));
+ const sample=journeys[0].summary;
+ const resume=journeys.filter(({summary})=>summary.next).sort((a,b)=>b.summary.done-a.summary.done)[0] ?? journeys[0];
+ const resumeSummary=resume.summary;
+ const resumeStep=resumeSummary.steps.find(step=>step.known&&!step.done) ?? resumeSummary.next ?? resumeSummary.steps[0];
+ const resumeURL=new URL(suiteStepURL(resumeStep));
+ const partnerStep=resumeStep.site==="blackbox";
+ const resumeLabel=!resumeSummary.next?"راجع التدريب":!resumeStep.known?"راجع حالة الخطوة":partnerStep?"افتح المسار العملي":"افتح التحقيق";
  const remoteMessage=!bridge.status.user?"اربط حساب BLACKBOX لعرض تقدم التدريب العملي مع تحقيقات هذا الحساب.":sample.remotePhase==="error"?"تعذّر تحميل تقدم BLACKBOX. خطواته غير معروفة الآن؛ نتائج CyberTrace محفوظة.":sample.remotePhase==="unknown"?"لا تتوفر نسخة مؤكدة من تقدم BLACKBOX أثناء الانقطاع. افتحه أو أعد المحاولة عند عودة الاتصال.":!sample.remoteKnown?"جارٍ تحميل تقدم حساب BLACKBOX المرتبط…":sample.fromCache?"تقدم BLACKBOX من نسخة محفوظة؛ قد لا يتضمن أحدث تعديلاتك.":"تقدم BLACKBOX من الحساب المرتبط، وتحقيقات CyberTrace من الحساب الحالي.";
  const stepLabel=step=>step.site==="cybertrace"?(step.status==="scored"?"CyberTrace: نتيجة محلية محفوظة (غير موثّقة)":step.status==="historical"?"CyberTrace: إكمال سابق محفوظ دون درجة":"CyberTrace: لا يوجد إكمال مسجّل"):(step.status==="unknown"?"BLACKBOX: حالة الإكمال غير معروفة هنا":step.done?"BLACKBOX: جميع مراحل المسار مؤكدة من حسابك":"BLACKBOX: لم تؤكد جميع مراحل المسار بعد");
  return <main className="ct-suite-page" dir="rtl">
@@ -24,7 +31,16 @@ export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
   <section className="ct-suite-intro" aria-labelledby="ct-suite-title">
    <span>CYBERTRACE × BLACKBOX / LEARNING PATHS</span>
    <h1 id="ct-suite-title">المسارات التعليمية المشتركة</h1>
-   <p>أربع رحلات تجمع التحقيق والتطبيق. راجع الخطوات المسجّلة، ثم تابع الخطوة التالية المقترحة؛ يمكنك فتح أي خطوة دون انتظار ترتيب إلزامي.</p>
+   <section className="ct-training-resume" data-training-resume aria-labelledby="ct-training-resume-title">
+    <div className="ct-training-resume-copy">
+     <h2 id="ct-training-resume-title">تابع تدريبك</h2>
+     <p>{resume.path.title}</p>
+     <strong>{resumeStep.title}</strong>
+     <p><bdi dir="ltr">{resumeSummary.done}</bdi> من <bdi dir="ltr">{resumeSummary.total}</bdi> خطوات مسجّلة{resumeSummary.unknown?` · ${resumeSummary.unknown} غير معروفة`:""}{resumeSummary.fromCache?" · نسخة محفوظة":""}</p>
+     <progress max={resumeSummary.total} value={resumeSummary.done} aria-label={"تقدم رحلة "+resume.path.title}/>
+    </div>
+    <a href={partnerStep?resumeURL.href:resumeURL.search} target={partnerStep?"_blank":undefined} rel={partnerStep?"noopener noreferrer":undefined}>{resumeLabel} ←</a>
+   </section>
    <div className="ct-suite-connection" role="status"><p>{remoteMessage}</p>{!bridge.status.user&&bridge.status.enabled&&<button type="button" onClick={bridge.openLink}>ربط حساب BLACKBOX</button>}{bridge.status.user&&["error","unknown"].includes(sample.remotePhase)&&<button type="button" onClick={bridge.retryPracticalProgress}>إعادة تحميل التقدم</button>}</div>
    <details className="ct-suite-provenance"><summary>مصدر التقدم وحدوده</summary><p>يعرض هذا المركز نتائج التدريب في حساب CyberTrace الحالي ومراحل حساب BLACKBOX الذي اخترت ربطه. يقرأ المركز نسخة تقدم حساب BLACKBOX ويستخدم حالة اكتمال المراحل؛ لا يعرض ملاحظات المختبر أو ينسخها إلى سجل التحقيقات. الإنجاز تدريبي غير موثّق خادميًا، والتحقيق لا يؤكّد تنفيذ المختبر العملي. روابط الخطوات لا تحمل بيانات حسابك أو نقاطه.</p></details>
   </section>
@@ -44,8 +60,7 @@ export default function UnifiedJourneys({embedded=false,onHome,onLibrary}) {
    </article>)}</div>
    <p>المراجعة محلية وغير موثّقة، ولا تمنح المهمة مكافأة أو شهادة إضافية. نتائج التحقيقات الحالية تبقى كما هي.</p>
   </section>
-  <div className="ct-suite-grid">{SUITE_PATHWAYS.map((path,index)=>{
-   const summary=cyberJourneyProgress(path,statusOf,bridge.status);
+  <div className="ct-suite-grid">{journeys.map(({path,summary},index)=>{
    return <details className="ct-suite-card" key={path.id} open={index===0}>
     <summary className="ct-suite-card-summary">
      <span className="ct-suite-status">خطوات مسجّلة: <bdi dir="ltr">{summary.done} / {summary.total}</bdi>{summary.fromCache?" · نسخة محفوظة":""}</span>
