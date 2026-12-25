@@ -19,12 +19,13 @@ export function subscribeProgressRefresh(target, refresh) {
     }
     if (event.key === null || PROGRESS_KEYS.some(key => progressKey(key) === event.key)) refresh();
   };
-  target.addEventListener("cybertrace-progress-changed", changed);
-  target.addEventListener("cybertrace-progress-synced", changed);
-  target.addEventListener("storage", stored);
+  const listeners = [
+    ["cybertrace-progress-changed", changed],
+    ["cybertrace-progress-synced", changed],
+    ["storage", stored],
+  ];
+  for (const [event, handler] of listeners) target.addEventListener(event, handler);
   return () => {
-    target.removeEventListener("cybertrace-progress-changed", changed);
-    target.removeEventListener("cybertrace-progress-synced", changed);
-    target.removeEventListener("storage", stored);
+    for (const [event, handler] of listeners) target.removeEventListener(event, handler);
   };
 }
