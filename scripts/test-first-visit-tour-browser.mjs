@@ -20,6 +20,8 @@ try{
   });
   try{
    await page.goto(origin+"/tests/fixtures/first-visit-tour.html",{waitUntil:"domcontentloaded"});
+   await page.locator("[data-test-view=home]").waitFor();
+   await page.locator("[data-replay-tour]").click();
    const heading=page.locator("#ct-tour-heading");
    await heading.waitFor({state:"visible"});
    assert.match(await heading.innerText(),/غرفة التحقيق/);

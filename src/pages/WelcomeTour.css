@@ -1,6 +1,6 @@
 /* Dedicated RTL first-visit page; shared theme variables are presentation-only. */
 .ct-tour{--tour-bg:var(--ct-bg,#100f11);--tour-fg:var(--ct-fg,#f3e9de);--tour-muted:var(--ct-muted,#c6b8ab);--tour-panel:var(--ct-surface,#211d1b);--tour-line:var(--ct-border,#493b32);--tour-accent:var(--ct-gold,#d5a56c);--tour-bright:var(--ct-gold-bright,#f0c68f);
-  box-sizing:border-box;min-height:100svh;padding-bottom:30px;background:radial-gradient(ellipse at 80% 12%,color-mix(in srgb,var(--tour-accent) 14%,transparent),transparent 40%),var(--tour-bg);color:var(--tour-fg);font-family:"Cairo",system-ui,sans-serif;overflow-x:clip}
+  box-sizing:border-box;min-height:100svh;padding-bottom:30px;background:var(--tour-bg);color:var(--tour-fg);font-family:"Cairo",system-ui,sans-serif;overflow-x:clip}
 .ct-tour *{box-sizing:border-box}
 .ct-tour button{font:inherit;cursor:pointer}
 .ct-tour :is(button,a):focus-visible{outline:3px solid var(--tour-bright);outline-offset:3px}

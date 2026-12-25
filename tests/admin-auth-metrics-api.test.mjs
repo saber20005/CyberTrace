@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeAuthMetricsHandler} from '../api/admin/auth-metrics.mjs';
+import {makeAdminSummaryHandler} from '../api/admin/summary.mjs';
 const mock=()=>({code:0,body:null,setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;return this;}});
 const auth={authorization:'Bearer a.b.c'};
 test('rejects method, missing token, invalid token and non-admin before upstream calls',async()=>{
@@ -45,9 +46,19 @@ test('catalog and account aggregates require a current admin before and after sc
  assert.equal(result.body.catalog.categories.reduce((sum,row)=>sum+row.count,0),result.body.catalog.cases);
  assert(!JSON.stringify(result.body).includes('private-fixture-user'));
  assert.equal((await call(handler)).code,200);assert.equal(scans,1);
+ const summary=makeAdminSummaryHandler({env,fetcher,verify:async()=>({uid,admin:true})});
+ const summaryResult=await call(summary);
+ assert.equal(summaryResult.code,200);
+ assert.equal(summaryResult.body.metrics,null);
+ assert.equal(scans,1,'legacy summary does not enumerate accounts');
  role=false;assert.equal((await call(handler)).code,403);assert.equal(scans,1);
+ assert.equal((await call(summary)).code,403,'legacy summary denies a removed admin claim');
  role=true;disabled=true;assert.equal((await call(handler)).code,403);
+ assert.equal((await call(summary)).code,403);
  disabled=false;validSince=String(authTime);assert.equal((await call(handler)).code,403);
+ assert.equal((await call(summary)).code,403);
+ const unavailable=makeAdminSummaryHandler({env:{},fetcher,verify:async()=>({uid,admin:true})});
+ assert.equal((await call(unavailable)).code,503);
  validSince='1999999999';removeDuringScan=true;result=await call(create());assert.equal(result.code,403);assert.equal(Object.hasOwn(result.body,'catalog'),false);
 });
 

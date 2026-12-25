@@ -5,7 +5,7 @@ export const DEFAULT_UI_PREFERENCES = Object.freeze({
   contrast:"standard",motion:"system",level:"unset",
 });
 export const UI_PRESETS = Object.freeze([
-  {id:"signature",title:"الهوية الأصلية",description:"دفء ذهبي ومساحة واضحة للتحقيق",theme:"dark",accent:"brand",density:"comfortable",motion:"system",contrast:"standard",textSize:"normal"},
+  {id:"signature",title:"هوية CyberTrace",description:"حبر داكن ولمسات ذهبية لقراءة الأدلة",theme:"dark",accent:"brand",density:"comfortable",motion:"system",contrast:"standard",textSize:"normal"},
   {id:"focus",title:"وضع التركيز",description:"أزرق ليلي ومحتوى مكثف وحركة أقل",theme:"midnight",accent:"cyan",density:"compact",motion:"reduce",contrast:"standard",textSize:"normal"},
   {id:"reading",title:"قراءة مريحة",description:"خلفية فاتحة وتباين أعلى وخط أوضح",theme:"light",accent:"brand",density:"comfortable",motion:"reduce",contrast:"high",textSize:"large"},
   {id:"royal-gold",title:"الذهبي الملكي",description:"تدرجات بني ذهبي فاخر من لوحة الألوان المختارة",theme:"gold",accent:"brand",density:"comfortable",motion:"system",contrast:"standard",textSize:"normal"},
