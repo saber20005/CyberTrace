@@ -1,5 +1,5 @@
 import "./LoadingScreen.css";
-export default function LoadingScreen({ message = "جارٍ تجهيز المنصة...", inline = false, onRetry }) {
+export default function LoadingScreen({ message, inline, onRetry }) {
   return <div className={`ct-loading${inline ? " ct-loading--inline" : ""}${onRetry ? " ct-loading--stalled" : ""}`} role="status" aria-live="polite" dir="rtl">
     <span className="ct-loading__scanner" aria-hidden="true">CT</span>
     <div className="ct-loading__name">CyberTrace</div>

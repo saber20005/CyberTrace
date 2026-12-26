@@ -7,15 +7,12 @@
   padding-block: var(--ct-space-5);
 }
 .ct-dashboard-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: stretch;
   border-block: 1px solid var(--ct-border);
 }
-.ct-desk-introduction { padding-block: clamp(1rem, 3vw, 2.75rem); padding-inline-end: var(--ct-space-4); }
+.ct-desk-introduction { padding-block: clamp(1rem, 3vw, 2rem); }
 .ct-dashboard-hero h1 {
   margin: 0;
-  font-size: clamp(1.8rem, 4.2vw, 3.7rem);
+  font-size: clamp(1.8rem, 4.2vw, 3rem);
   line-height: 1.25;
   font-weight: 800;
   text-wrap: balance;
@@ -37,11 +34,6 @@
   text-underline-offset: .22em;
 }
 .ct-desk-links :is(a,button):hover { color: var(--ct-fg); }
-.ct-desk-photo {
-  min-block-size: 16rem;
-  margin: 0;
-  background: #d9d7cf url("/brand/incident-desk.webp") center / cover no-repeat;
-}
 
 .ct-dashboard-next {
   display: grid;
@@ -135,10 +127,8 @@
 }
 @media (max-width: 640px) {
   .ct-training-dashboard { --ct-section-gap: 1.35rem; padding-block: 1.1rem; }
-  .ct-dashboard-hero { grid-template-columns: minmax(0,1fr); }
   .ct-desk-introduction { padding: 1rem 0 .3rem; }
   .ct-dashboard-hero p { margin: .55rem 0 .1rem; }
-  .ct-desk-photo { display: none; background-image: none; }
   .ct-dashboard-next, .ct-dashboard-progress, .ct-dashboard-destinations { grid-template-columns: minmax(0,1fr); }
   .ct-dashboard-next { gap: .65rem; }
   .ct-case-index { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; border: 0; padding: 0; }
@@ -146,4 +136,4 @@
   .ct-dashboard-next .primary-button { grid-column: auto; justify-self: stretch; }
   .ct-dashboard-progress { gap: .75rem; }
 }
-@media print { .ct-desk-photo, .ct-desk-links { display: none; } }
+@media print { .ct-desk-links { display: none; } }

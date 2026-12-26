@@ -51,7 +51,6 @@ export default function TrainingDashboard({ cases, onStart, onLibrary, onLabs, o
           <a href="/demo/dec23/index.html">تجربة الطرفية</a>
         </div>
       </div>
-      <figure className="ct-desk-photo" aria-hidden="true" />
     </header>
 
     <article className="ct-dashboard-next" aria-labelledby="ct-next-case">
