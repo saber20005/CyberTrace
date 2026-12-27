@@ -19,8 +19,13 @@ try{
  for(const width of [320,390,1440]){
   const context=await browser.newContext({viewport:{width,height:844}});
   try{
-   const external=[],errors=[];
-   await context.route("**/*",route=>{if(new URL(route.request().url()).origin===origin)return route.continue();external.push(route.request().url());return route.abort();});
+   const external=[],errors=[],mutations=[];
+   await context.route("**/*",route=>{
+    const request=route.request();
+    if(!["GET","HEAD"].includes(request.method())){mutations.push(request.method()+" "+request.url());return route.abort();}
+    if(new URL(request.url()).origin===origin)return route.continue();
+    external.push(request.url());return route.abort();
+   });
    const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));
    await page.goto(origin+"/demo/dec23/index.html?scenario=forensics&exam=1");
    const command=page.locator("#command"),execute=page.locator("#command-form button"),findings=page.locator("#findings");
@@ -117,7 +122,18 @@ try{
    page.once("dialog",async d=>d.accept());await page.locator("#reset").click();
    assert.equal(await page.locator("#review").isVisible(),false);
    assert.equal(await findings.inputValue(),"");
-   await page.reload();assert.equal(await findings.inputValue(),"");
+   // Reload a real, nonempty unsent draft (not an already-cleared form).
+   await run("cat auth.log");
+   await findings.fill("Unsaved fallback draft: this text must not survive reload.");
+   assert.notEqual(await findings.inputValue(),"");
+   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+   await page.reload();await execute.waitFor({state:"visible"});
+   assert.equal(await findings.inputValue(),"");
+   assert.match(await page.locator("#progress").innerText(),/0 من 8/);
+   assert.equal(await page.locator("#review").isVisible(),false);
+   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+   assert.deepEqual(await context.cookies(),[]);
+   assert.deepEqual(mutations,[], "read-only guest flow must not send write requests, even to the same origin");
    await page.unroute("**/demo/dec23/terminal-engine.mjs");
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    console.log("PASS independent fallback "+width+"px: evidence gate, citations, report, reset, no external requests/storage");
@@ -151,7 +167,7 @@ try{
    await page.locator("#next-case").click();
    assert.match(await page.locator("#investigation-question").innerText(),/نشاط الحساب اللاحق/);
    assert.equal(await findings.inputValue(),"");
-   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(mutations,[]);
    console.log("PASS scenario-specific question and practical exam case transition "+width+"px");
 
   }finally{await context.close();}
