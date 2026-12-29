@@ -160,6 +160,24 @@ try {
   assert.equal(await page.locator('.inv-progress-step[aria-current="step"]').innerText(), "03\nالقرار");
   console.log("PASS unavailable draft storage: usable session with explicit save warning");
   await unavailable.close();
+
+  const guided = await browser.newContext({ viewport: { width: 320, height: 760 }, reducedMotion: "reduce" });
+  try {
+    await guided.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort("blockedbyclient"));
+    const pilot = await guided.newPage();
+    await pilot.goto(url + "?utm_source=blackbox&utm_campaign=unusual_login");
+    await pilot.getByRole("button", { name: /ابدأ التحليل/ }).click();
+    await pilot.getByRole("heading", { name: "الخط الزمني للأدلة" }).waitFor();
+    await pilot.getByRole("button", { name: /ثبّت هذا السجل كدليل/ }).click();
+    await pilot.reload();
+    await pilot.getByRole("heading", { name: "الخط الزمني للأدلة" }).waitFor();
+    assert.equal(await pilot.locator(".iw-pin-mark").count(), 1, "guided case resumes with its pinned event");
+    assert.equal(await pilot.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    const result = await pilot.evaluate(() => window.__attemptFixture.inspect());
+    assert.equal(result.xp, 0);
+    assert.deepEqual(result.calls, []);
+    console.log("PASS guided login case: visible timeline, persisted evidence and existing attempt boundary");
+  } finally { await guided.close(); }
 } finally {
   if (browser) await browser.close();
   await server.close();

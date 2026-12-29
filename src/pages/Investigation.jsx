@@ -12,7 +12,7 @@ import BlackBoxResult from "../blackbox/BlackBoxResult";
 import BlackBoxAccountButton from "../blackbox/BlackBoxAccountButton";
 import InvestigationWorkspace from "../components/InvestigationWorkspace";
 import ContextTutor from "../components/ContextTutor";
-import { getWorkspaceCase } from "../data/investigationWorkspace";
+import { getWorkspaceCase, PILOT_CASE_ID } from "../data/investigationWorkspace";
 import "./Investigation.css";
 
 function Investigation(props) {
@@ -83,6 +83,15 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
   const partner = getBlackBoxLearningLink(caseData.id);
   const workspace = getWorkspaceCase(caseData.id);
   const hasAdvancedWorkspace = Boolean(workspace);
+  const [guidedLogin] = useState(() => {
+    if (caseData.id !== PILOT_CASE_ID || typeof window === "undefined") return false;
+    const url = new URLSearchParams(window.location.search);
+    return url.get("utm_source") === "blackbox" && url.get("utm_campaign") === "unusual_login";
+  });
+  const workspaceFirst = hasAdvancedWorkspace && (guidedLogin || details.difficulty !== "beginner");
+  const primaryLog = step === 1 && <div className="inv-log" tabIndex={0} role="region" aria-label="السجل الأساسي للتحقيق">
+    {caseData.logLines.map((line, i) => <p key={i} className="inv-log-line">{line}</p>)}
+  </div>;
   const evidenceOptions = attempt.evidenceOrder.map(id => caseData.evidenceOptions.find(option => option.id === id));
   const decisionOptions = attempt.decisionOrder.map(id => caseData.decisions.find(option => option.id === id));
 
@@ -186,6 +195,10 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
           </div>
 
           <div className="inv-body">
+            {guidedLogin && <p className="inv-journey-note">
+              <span>رحلة دخول غير معتاد · مرحلة التحقيق</span>
+              <a href="https://blackboxlab.dev/beginner-journey.html">العودة إلى تمرين BLACKBOX</a>
+            </p>}
             {step < 3 && attemptStatus && <p className="inv-attempt-status" role="status">{attemptStatus}</p>}
             {step > 0 && step < 3 && <button type="button" className="inv-restart-pending" onClick={() => {
               if (window.confirm("هل تريد بدء هذه المحاولة من جديد؟ تبقى ملاحظاتك ونتائجك المكتملة محفوظة.")) restart();
@@ -224,12 +237,15 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
                 <h1 className="inv-question" id="evidence-task">
                   <span className="yellow">!</span> {caseData.evidenceQuestion}
                 </h1>
-                {hasAdvancedWorkspace && details.difficulty === "beginner" && <p className="inv-task-guidance">اقرأ السجل الأساسي أدناه، ثم اختر الدليل. يمكنك فتح أدوات التحليل الإضافية للمقارنة وتدوين فرضيتك.</p>}
+                {guidedLogin ? <p className="inv-task-guidance">افتح أحداث الخط الزمني وثبّت السجلات التي تدعم قرارك. قارن التوقيت والمصدر قبل اختيار الإجابة.</p>
+                  : hasAdvancedWorkspace && details.difficulty === "beginner" && <p className="inv-task-guidance">اقرأ السجل الأساسي أدناه، ثم اختر الدليل. يمكنك فتح أدوات التحليل الإضافية للمقارنة وتدوين فرضيتك.</p>}
 
-                {hasAdvancedWorkspace && details.difficulty !== "beginner" ? <InvestigationWorkspace caseId={caseData.id} syncUid={syncUid} /> : <div className="inv-log" tabIndex={0} role="region" aria-label="السجل الأساسي للتحقيق">
-                  {caseData.logLines.map((line, i) => <p key={i} className="inv-log-line">{line}</p>)}
-                </div>}
-                {hasAdvancedWorkspace && details.difficulty === "beginner" && <details className="inv-workspace-disclosure">
+                {workspaceFirst ? <InvestigationWorkspace caseId={caseData.id} syncUid={syncUid} guided={guidedLogin} /> : primaryLog}
+                {guidedLogin && <details className="inv-workspace-disclosure">
+                  <summary>اعرض السجل الأساسي للتحقيق</summary>
+                  {primaryLog}
+                </details>}
+                {hasAdvancedWorkspace && !workspaceFirst && <details className="inv-workspace-disclosure">
                   <summary>أدوات تحليل إضافية: الخط الزمني ودفتر الفرضيات</summary>
                   <InvestigationWorkspace caseId={caseData.id} syncUid={syncUid} />
                 </details>}

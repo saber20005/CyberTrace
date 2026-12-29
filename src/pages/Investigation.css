@@ -465,3 +465,21 @@
 .inv-workspace-disclosure > summary { cursor: pointer; padding: 14px 16px; min-height: 48px; font-size: .875rem; color: var(--ct-gold); }
 .inv-workspace-disclosure[open] > summary { border-bottom: 1px solid var(--ct-border); }
 .inv-workspace-disclosure > .iw-workspace { margin: 0; border: 0; border-radius: 0; }
+.inv-journey-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  margin: 0 0 1rem;
+  padding-block: .25rem;
+  border-block-end: 1px solid var(--ct-border);
+  color: var(--ct-muted);
+  font-size: .875rem;
+}
+.inv-journey-note a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--ct-gold-bright);
+}

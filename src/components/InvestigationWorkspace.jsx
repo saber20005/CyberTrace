@@ -3,12 +3,12 @@ import { getWorkspaceCase, correlateWorkspaceEvents, filterWorkspaceEvents } fro
 import { createWorkspaceNotesReport, loadWorkspaceNotebook, saveWorkspaceNotebook, toggleWorkspacePin } from "../utils/workspaceNotes.js";
 import "./InvestigationWorkspace.css";
 
-export default function InvestigationWorkspace({ caseId, syncUid = null }) {
+export default function InvestigationWorkspace({ caseId, syncUid = null, guided = false }) {
   const workspace = getWorkspaceCase(caseId);
   const [notebook, setNotebook] = useState(() => loadWorkspaceNotebook(caseId));
   const [filter, setFilter] = useState("الكل");
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState(() => workspace.events[Math.min(3, workspace.events.length - 1)].id);
+  const [selectedId, setSelectedId] = useState(() => workspace.events[guided ? 0 : Math.min(3, workspace.events.length - 1)].id);
   const [comparisonIds, setComparisonIds] = useState(["", ""]);
   const [saveStatus, setSaveStatus] = useState("");
   const [syncBusy, setSyncBusy] = useState(false);
@@ -95,7 +95,7 @@ export default function InvestigationWorkspace({ caseId, syncUid = null }) {
     <div className="iw-heading">
       <div>
         <span className="iw-eyebrow">CYBERTRACE / INVESTIGATION WORKSPACE · PILOT</span>
-        <h2 id="iw-heading">مركز التحقيق المتقدم</h2>
+        <h2 id="iw-heading">{guided ? "الخط الزمني للأدلة" : "مركز التحقيق المتقدم"}</h2>
         <p>{workspace.summary}</p>
       </div>
       <span className="iw-count">{workspace.events.length} حدثًا</span>
