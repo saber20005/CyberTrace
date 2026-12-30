@@ -168,6 +168,26 @@ try {
     await pilot.goto(url + "?utm_source=blackbox&utm_campaign=unusual_login");
     await pilot.getByRole("button", { name: /ابدأ التحليل/ }).click();
     await pilot.getByRole("heading", { name: "الخط الزمني للأدلة" }).waitFor();
+    await pilot.getByText("اعرض السجل الأساسي للتحقيق", { exact: true }).press("Enter");
+    const canonicalLog = pilot.getByRole("region", { name: "السجل الأساسي للتحقيق" });
+    const currentLine = canonicalLog.locator('[aria-current="true"]');
+    await canonicalLog.waitFor();
+    assert.equal(await canonicalLog.locator(".iw-case-log-line").count(), first.logLines.length);
+    assert.equal(await currentLine.count(), 0);
+    assert.match(await canonicalLog.getByRole("status").innerText(), /السجل المساند/);
+    const firstMfaDenial = pilot.getByRole("button", { name: /10:42:14.*رفض طلب MFA/ });
+    await firstMfaDenial.press("Enter");
+    assert.match(await currentLine.innerText(), /^10:42:14.*mfa_denied/s);
+    assert.equal((await currentLine.textContent()).trim(), first.logLines[3]);
+    await pilot.getByRole("button", { name: /10:42:19.*رفض MFA ثانٍ/ }).click();
+    assert.equal(await currentLine.count(), 1);
+    assert.equal((await currentLine.textContent()).trim(), first.logLines[4]);
+    const search = pilot.getByRole("searchbox", { name: "البحث في سجلات المحاكاة" });
+    await search.fill("no-matching-event");
+    assert.equal(await currentLine.count(), 0, "no stale canonical highlight after filtering all events");
+    assert.match(await canonicalLog.getByRole("status").innerText(), /اختر حدثًا/);
+    await search.clear();
+    assert.match(await currentLine.innerText(), /^10:42:19.*mfa_denied/s);
     await pilot.getByRole("button", { name: /ثبّت هذا السجل كدليل/ }).click();
     await pilot.reload();
     await pilot.getByRole("heading", { name: "الخط الزمني للأدلة" }).waitFor();
@@ -176,7 +196,7 @@ try {
     const result = await pilot.evaluate(() => window.__attemptFixture.inspect());
     assert.equal(result.xp, 0);
     assert.deepEqual(result.calls, []);
-    console.log("PASS guided login case: visible timeline, persisted evidence and existing attempt boundary");
+    console.log("PASS guided login case: exact canonical lines, supplemental evidence, filters and existing attempt boundary");
   } finally { await guided.close(); }
 } finally {
   if (browser) await browser.close();

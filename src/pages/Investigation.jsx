@@ -240,11 +240,8 @@ function InvestigationAttempt({ caseData, onBack, onNext, syncUid = null, backLa
                 {guidedLogin ? <p className="inv-task-guidance">افتح أحداث الخط الزمني وثبّت السجلات التي تدعم قرارك. قارن التوقيت والمصدر قبل اختيار الإجابة.</p>
                   : hasAdvancedWorkspace && details.difficulty === "beginner" && <p className="inv-task-guidance">اقرأ السجل الأساسي أدناه، ثم اختر الدليل. يمكنك فتح أدوات التحليل الإضافية للمقارنة وتدوين فرضيتك.</p>}
 
-                {workspaceFirst ? <InvestigationWorkspace caseId={caseData.id} syncUid={syncUid} guided={guidedLogin} /> : primaryLog}
-                {guidedLogin && <details className="inv-workspace-disclosure">
-                  <summary>اعرض السجل الأساسي للتحقيق</summary>
-                  {primaryLog}
-                </details>}
+                {workspaceFirst ? <InvestigationWorkspace caseId={caseData.id} syncUid={syncUid} guided={guidedLogin}
+                  caseLogLines={guidedLogin ? caseData.logLines : undefined} /> : primaryLog}
                 {hasAdvancedWorkspace && !workspaceFirst && <details className="inv-workspace-disclosure">
                   <summary>أدوات تحليل إضافية: الخط الزمني ودفتر الفرضيات</summary>
                   <InvestigationWorkspace caseId={caseData.id} syncUid={syncUid} />

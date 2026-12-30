@@ -40,6 +40,14 @@
 .iw-pin-mark { margin-right: auto; color: var(--ct-gold); font-size: 0.875rem; }
 .iw-inspector h3 { font-size: 1.0625rem; line-height: 1.6; margin: 12px 0; color: var(--ct-fg); }
 .iw-raw { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; background: var(--ct-surface-deep); border: 1px solid var(--ct-border); border-radius: 6px; font: 0.875rem/1.8 var(--ct-font-mono, "IBM Plex Mono", "Cairo", system-ui, monospace); color: var(--ct-muted-blue); padding: 13px; margin: 17px 0; }
+.iw-case-log { margin-top: 14px; border: 1px solid var(--ct-border); border-radius: 6px; }
+.iw-case-log > summary { padding: 10px; min-height: 44px; color: var(--ct-gold); cursor: pointer; }
+.iw-case-log > summary:focus-visible { outline: 2px solid var(--ct-gold-bright); outline-offset: 3px; }
+.iw-case-log-body { padding: 0 8px 8px; min-width: 0; }
+.iw-case-log .iw-raw { margin: 6px 0 0; padding: 4px; white-space: normal; }
+.iw-case-log code { font: inherit; }
+.iw-case-log-line { display: block; white-space: pre-wrap; border-inline-start: 3px solid transparent; padding: 4px 6px; }
+.iw-case-log-line[aria-current="true"] { border-inline-start-color: var(--ct-gold); background: var(--ct-surface); color: var(--ct-fg); font-weight: 700; }
 .iw-pin-button, .iw-notebook-footer button { border: 1px solid var(--ct-border); color: var(--ct-gold); background: var(--ct-surface); cursor: pointer; padding: 10px 13px; border-radius: 6px; font: inherit; font-size: 0.875rem; }
 .iw-pin-button:focus-visible,.iw-notebook-footer button:focus-visible,.iw-filters button:focus-visible,.iw-event:focus-visible { outline: 2px solid var(--ct-gold-bright); outline-offset: 3px; }
 .iw-context { margin-top: 20px; background: var(--ct-surface); border-inline-start: 3px solid var(--ct-border); border-radius: 4px; padding: 11px 13px; }
