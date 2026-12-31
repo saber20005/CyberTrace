@@ -5,7 +5,7 @@ import "./InvestigationWorkspace.css";
 
 const normalizeLogLine = line => line.trim().replace(/\s+/g, " ");
 
-export default function InvestigationWorkspace({ caseId, syncUid = null, guided = false, caseLogLines }) {
+export default function InvestigationWorkspace({ caseId, syncUid = null, guided = false, caseLogLines, onPinsChange }) {
   const workspace = getWorkspaceCase(caseId);
   const [notebook, setNotebook] = useState(() => loadWorkspaceNotebook(caseId));
   const [filter, setFilter] = useState("الكل");
@@ -18,6 +18,7 @@ export default function InvestigationWorkspace({ caseId, syncUid = null, guided 
   const [editRevision, setEditRevision] = useState(0);
   const live = useRef(true), locked = useRef(false);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  useEffect(() => { onPinsChange?.(notebook.pinned); }, [notebook.pinned, onPinsChange]);
   const syncAvailable = Boolean(syncUid && import.meta.env.VITE_SOC_CLOUD_SYNC === "true");
   const syncNotes = async () => {
     if (!syncAvailable || locked.current) return;
