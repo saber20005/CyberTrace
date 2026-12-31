@@ -398,6 +398,17 @@
 .inv-review-choices dd { margin: 12px 0 0; overflow-wrap: anywhere; }
 .inv-review-choices p { color: var(--ct-fg); font-size: 0.875rem; line-height: 1.9; margin: 0; }
 .inv-review-choices .inv-review-feedback { color: var(--ct-muted); margin-top: 10px; }
+.inv-guided-review { padding-block: 16px; border-block: 1px solid var(--ct-border); margin-bottom: 18px; font-size: .875rem; line-height: 1.8; overflow-wrap: anywhere; }
+.inv-guided-review h3 { color: var(--ct-fg); font-size: 1rem; margin: 0 0 12px; }
+.inv-guided-review h4 { color: var(--ct-fg); font-size: inherit; margin: 14px 0 4px; }
+.inv-guided-review p { color: var(--ct-muted); margin: 0; }
+.inv-guided-review ul, .inv-guided-review ol { margin: 0; padding-inline-start: 1.2rem; }
+.inv-review-signals > li + li { margin-top: 8px; }
+.inv-review-signals ul, .inv-guided-review details ul { color: var(--ct-muted-blue); }
+.inv-review-pin { font-weight: 700; color: var(--ct-gold); margin-inline-start: .5em; }
+.inv-guided-review details { margin-block-start: 8px; }
+.inv-guided-review summary { color: var(--ct-gold); cursor: pointer; padding-block: 9px; min-block-size: 44px; }
+.inv-guided-review summary:focus-visible { outline: 2px solid var(--ct-gold-bright); outline-offset: 3px; }
 .inv-review-next h3 { font-size: 0.875rem; color: var(--ct-fg); margin: 0 0 10px; }
 .inv-review-next ul { margin: 0; padding-inline-start: 20px; color: var(--ct-muted-blue); font-size: 0.875rem; line-height: 1.9; }
 .inv-review-note { color: var(--ct-muted); font-size: 0.875rem; line-height: 1.8; margin: 15px 0 0; }
@@ -465,3 +476,21 @@
 .inv-workspace-disclosure > summary { cursor: pointer; padding: 14px 16px; min-height: 48px; font-size: .875rem; color: var(--ct-gold); }
 .inv-workspace-disclosure[open] > summary { border-bottom: 1px solid var(--ct-border); }
 .inv-workspace-disclosure > .iw-workspace { margin: 0; border: 0; border-radius: 0; }
+.inv-journey-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  margin: 0 0 1rem;
+  padding-block: .25rem;
+  border-block-end: 1px solid var(--ct-border);
+  color: var(--ct-muted);
+  font-size: .875rem;
+}
+.inv-journey-note a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--ct-gold-bright);
+}

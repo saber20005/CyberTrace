@@ -3,12 +3,14 @@ import { getWorkspaceCase, correlateWorkspaceEvents, filterWorkspaceEvents } fro
 import { createWorkspaceNotesReport, loadWorkspaceNotebook, saveWorkspaceNotebook, toggleWorkspacePin } from "../utils/workspaceNotes.js";
 import "./InvestigationWorkspace.css";
 
-export default function InvestigationWorkspace({ caseId, syncUid = null }) {
+const normalizeLogLine = line => line.trim().replace(/\s+/g, " ");
+
+export default function InvestigationWorkspace({ caseId, syncUid = null, guided = false, caseLogLines, onPinsChange }) {
   const workspace = getWorkspaceCase(caseId);
   const [notebook, setNotebook] = useState(() => loadWorkspaceNotebook(caseId));
   const [filter, setFilter] = useState("الكل");
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState(() => workspace.events[Math.min(3, workspace.events.length - 1)].id);
+  const [selectedId, setSelectedId] = useState(() => workspace.events[guided ? 0 : Math.min(3, workspace.events.length - 1)].id);
   const [comparisonIds, setComparisonIds] = useState(["", ""]);
   const [saveStatus, setSaveStatus] = useState("");
   const [syncBusy, setSyncBusy] = useState(false);
@@ -16,6 +18,7 @@ export default function InvestigationWorkspace({ caseId, syncUid = null }) {
   const [editRevision, setEditRevision] = useState(0);
   const live = useRef(true), locked = useRef(false);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  useEffect(() => { onPinsChange?.(notebook.pinned); }, [notebook.pinned, onPinsChange]);
   const syncAvailable = Boolean(syncUid && import.meta.env.VITE_SOC_CLOUD_SYNC === "true");
   const syncNotes = async () => {
     if (!syncAvailable || locked.current) return;
@@ -52,6 +55,9 @@ export default function InvestigationWorkspace({ caseId, syncUid = null }) {
   },[syncAvailable,syncUid,caseId,editRevision]);
   const visible = filterWorkspaceEvents(workspace.events, filter, query);
   const selected = visible.find(event => event.id === selectedId) || visible[0] || null;
+  const selectedCaseLine = selected && caseLogLines
+    ? caseLogLines.findIndex(line => normalizeLogLine(line) === normalizeLogLine(selected.raw))
+    : -1;
   const pinnedEvents = notebook.pinned.map(id => workspace.events.find(event => event.id === id)).filter(Boolean);
   const firstId = pinnedEvents.find(event => event.id === comparisonIds[0])?.id || pinnedEvents[0]?.id;
   const secondId = pinnedEvents.find(event => event.id === comparisonIds[1] && event.id !== firstId)?.id || pinnedEvents.find(event => event.id !== firstId)?.id;
@@ -95,7 +101,7 @@ export default function InvestigationWorkspace({ caseId, syncUid = null }) {
     <div className="iw-heading">
       <div>
         <span className="iw-eyebrow">CYBERTRACE / INVESTIGATION WORKSPACE · PILOT</span>
-        <h2 id="iw-heading">مركز التحقيق المتقدم</h2>
+        <h2 id="iw-heading">{guided ? "الخط الزمني للأدلة" : "مركز التحقيق المتقدم"}</h2>
         <p>{workspace.summary}</p>
       </div>
       <span className="iw-count">{workspace.events.length} حدثًا</span>
@@ -118,7 +124,7 @@ export default function InvestigationWorkspace({ caseId, syncUid = null }) {
         <div className="iw-events">
           {visible.map(event => <button type="button" key={event.id}
             className={`iw-event ${selected?.id === event.id ? "selected" : ""}`}
-            aria-pressed={selected?.id === event.id} onClick={() => setSelectedId(event.id)}>
+            aria-pressed={selected?.id === event.id} aria-controls="iw-record" onClick={() => setSelectedId(event.id)}>
             <span className="iw-time" dir="ltr">{event.time}</span>
             <span className="iw-event-body"><strong>{event.title}</strong><small>{event.source} · {event.category}</small></span>
             {notebook.pinned.includes(event.id) && <span className="iw-pin-mark" aria-label="مثبّت">◆</span>}
@@ -127,7 +133,7 @@ export default function InvestigationWorkspace({ caseId, syncUid = null }) {
         </div>
       </div>
 
-      <div className="iw-inspector">
+      <div className="iw-inspector" id="iw-record">
         <div className="iw-panel-title"><strong>فحص الدليل</strong><span>{selected?.id || "—"}</span></div>
         {selected ? <>
           <span className="iw-source">{selected.source.toUpperCase()} · {selected.category}</span>
@@ -139,6 +145,19 @@ export default function InvestigationWorkspace({ caseId, syncUid = null }) {
             {notebook.pinned.includes(selected.id) ? "إزالة من الأدلة المثبّتة" : "ثبّت هذا السجل كدليل"} ({notebook.pinned.length}/6)
           </button>
         </> : <p className="iw-empty">اختر حدثًا من السجل لعرض تفاصيله.</p>}
+        {caseLogLines && <details className="iw-case-log">
+          <summary>اعرض السجل الأساسي للتحقيق</summary>
+          <div className="iw-case-log-body" role="region" aria-label="السجل الأساسي للتحقيق">
+            <p role="status">{selectedCaseLine >= 0
+              ? <>السطر المحدد في السجل · <bdi>{selected.time}</bdi></>
+              : selected ? "هذا الحدث من السجل المساند. يظهر سطره أعلاه." : "اختر حدثًا لتمييز سطره في السجل."}</p>
+            <pre dir="ltr" className="iw-raw"><code>{caseLogLines.map((line, i) => (
+              <span key={line} className="iw-case-log-line" aria-current={i === selectedCaseLine ? "true" : undefined}>
+                {line}{i < caseLogLines.length - 1 ? "\n" : ""}
+              </span>
+            ))}</code></pre>
+          </div>
+        </details>}
         <div className="iw-context"><strong>ملاحظة تحليلية</strong><p>{workspace.caution}</p></div>
       </div>
     </div>

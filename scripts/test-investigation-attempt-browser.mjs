@@ -89,6 +89,7 @@ try {
     // an award or bridge call from being repeated before React commits.
     await page.getByRole("button", { name: /تنفيذ القرار/ }).evaluate(button => { button.click(); button.click(); });
     await step("04").waitFor();
+    assert.equal(await page.getByRole("heading", { name: "مراجعة القرار بالأدلة" }).count(), 0, "ordinary entry keeps its usual result");
     const result = await inspect();
     assert.equal(result.xp, 50);
     assert.equal(result.results[first.id].attempts, 1);
@@ -160,6 +161,104 @@ try {
   assert.equal(await page.locator('.inv-progress-step[aria-current="step"]').innerText(), "03\nالقرار");
   console.log("PASS unavailable draft storage: usable session with explicit save warning");
   await unavailable.close();
+
+  const guided = await browser.newContext({ viewport: { width: 320, height: 760 }, reducedMotion: "reduce" });
+  try {
+    await guided.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort("blockedbyclient"));
+    const pilot = await guided.newPage();
+    await pilot.goto(url + "?utm_source=blackbox&utm_campaign=unusual_login");
+    await pilot.getByRole("button", { name: /ابدأ التحليل/ }).click();
+    await pilot.getByRole("heading", { name: "الخط الزمني للأدلة" }).waitFor();
+    await pilot.getByText("اعرض السجل الأساسي للتحقيق", { exact: true }).press("Enter");
+    const canonicalLog = pilot.getByRole("region", { name: "السجل الأساسي للتحقيق" });
+    const currentLine = canonicalLog.locator('[aria-current="true"]');
+    await canonicalLog.waitFor();
+    assert.equal(await canonicalLog.locator(".iw-case-log-line").count(), first.logLines.length);
+    assert.equal(await currentLine.count(), 0);
+    assert.match(await canonicalLog.getByRole("status").innerText(), /السجل المساند/);
+    const firstMfaDenial = pilot.getByRole("button", { name: /10:42:14.*رفض طلب MFA/ });
+    await firstMfaDenial.press("Enter");
+    assert.match(await currentLine.innerText(), /^10:42:14.*mfa_denied/s);
+    assert.equal((await currentLine.textContent()).trim(), first.logLines[3]);
+    await pilot.getByRole("button", { name: /10:42:19.*رفض MFA ثانٍ/ }).click();
+    assert.equal(await currentLine.count(), 1);
+    assert.equal((await currentLine.textContent()).trim(), first.logLines[4]);
+    const search = pilot.getByRole("searchbox", { name: "البحث في سجلات المحاكاة" });
+    await search.fill("no-matching-event");
+    assert.equal(await currentLine.count(), 0, "no stale canonical highlight after filtering all events");
+    assert.match(await canonicalLog.getByRole("status").innerText(), /اختر حدثًا/);
+    await search.clear();
+    assert.match(await currentLine.innerText(), /^10:42:19.*mfa_denied/s);
+    await pilot.getByRole("button", { name: /ثبّت هذا السجل كدليل/ }).click();
+    await pilot.locator("#iw-notes").fill("ملاحظتي الخاصة في دفتر القضية");
+    await pilot.reload();
+    await pilot.getByRole("heading", { name: "الخط الزمني للأدلة" }).waitFor();
+    assert.equal(await pilot.locator(".iw-pin-mark").count(), 1, "guided case resumes with its pinned event");
+    assert.equal(await pilot.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    const before = await pilot.evaluate(() => window.__attemptFixture.inspect());
+    assert.equal(before.xp, 0);
+    assert.deepEqual(before.calls, []);
+    await pilot.getByRole("button", { name: correct.label, exact: true }).click();
+    await pilot.getByRole("button", { name: /تأكيد الاختيار/ }).click();
+    await pilot.getByRole("button", { name: /المتابعة إلى القرار/ }).click();
+    await pilot.getByRole("button", { name: partial.label, exact: true }).click();
+    await pilot.reload();
+    await pilot.getByRole("button", { name: /تنفيذ القرار/ }).click();
+    const review = pilot.getByRole("region", { name: "مراجعة القرار بالأدلة" });
+    await review.waitFor();
+    const marked = review.locator(".inv-review-pin");
+    assert.equal(await marked.count(), 1);
+    assert.match(await marked.locator("..").innerText(), /10:42:19.*رفض MFA ثانٍ/s);
+    assert.match(await review.innerText(), /ما الذي بقي غير محسوم؟.*أي جلسة نفّذت التنزيل.*خطوة التحقق التالية.*معرّف جلسة التنزيل/s);
+    await review.locator("summary").press("Enter");
+    assert.match(await review.locator("details ul").innerText(), /10:42:19.*رفض MFA ثانٍ/s);
+    assert.doesNotMatch(await review.textContent(), /ملاحظتي الخاصة/);
+    assert.equal(await pilot.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await review.screenshot({ path: out + "/guided-review-320.png" });
+    const result = await pilot.evaluate(() => window.__attemptFixture.inspect());
+    assert.equal(result.xp, 30 + partial.points);
+    assert.equal(result.calls.length, 1);
+    await pilot.evaluate(() => window.__attemptFixture.setOwner("another-guided-owner"));
+    await pilot.getByRole("button", { name: /ابدأ التحليل/ }).waitFor();
+    assert.equal(await review.count(), 0);
+    console.log("PASS guided login case: exact canonical lines, filters and a scoped debrief after resuming the decision");
+  } finally { await guided.close(); }
+
+  const sessionOnly = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  try {
+    await sessionOnly.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort("blockedbyclient"));
+    await sessionOnly.addInitScript(() => {
+      const save = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key.startsWith("cybertrace_analyst_workspace:")) throw new DOMException("Quota exceeded", "QuotaExceededError");
+        return save.call(this, key, value);
+      };
+    });
+    const pilot = await sessionOnly.newPage();
+    await pilot.goto(url + "?utm_source=blackbox&utm_campaign=unusual_login");
+    const review = pilot.getByRole("region", { name: "مراجعة القرار بالأدلة" });
+    for (const pin of [true, false]) {
+      await pilot.getByRole("button", { name: /ابدأ التحليل/ }).click();
+      if (pin) {
+        await pilot.getByRole("button", { name: /ثبّت هذا السجل كدليل/ }).click();
+        assert.match(await pilot.locator(".iw-status").innerText(), /تعذّر الحفظ/);
+      }
+      await pilot.getByRole("button", { name: correct.label, exact: true }).click();
+      await pilot.getByRole("button", { name: /تأكيد الاختيار/ }).click();
+      await pilot.getByRole("button", { name: /المتابعة إلى القرار/ }).click();
+      await pilot.getByRole("button", { name: first.decisions[0].label, exact: true }).click();
+      await pilot.getByRole("button", { name: /تنفيذ القرار/ }).click();
+      await review.locator("summary").click();
+      assert.match(await review.locator("details").innerText(), pin ? /مراجعة إعدادات الحساب/ : /خالٍ من الأدلة المثبّتة/);
+      assert.equal(await review.locator(".inv-review-pin").count(), 0, "supplemental context is not marked among the main case signals");
+      if (pin) {
+        await review.screenshot({ path: out + "/guided-review-1440.png" });
+        await pilot.getByRole("button", { name: "إعادة المحاولة", exact: true }).click();
+        assert.equal(await review.count(), 0);
+      }
+    }
+    console.log("PASS guided case: session-only notebook pins and empty review after retry");
+  } finally { await sessionOnly.close(); }
 } finally {
   if (browser) await browser.close();
   await server.close();
