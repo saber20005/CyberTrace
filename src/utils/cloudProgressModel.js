@@ -1,6 +1,6 @@
 // Pure, deterministic progress normalization used by the cloud-sync boundary.
 // These browser-saved results are NEVER evidence of server-graded achievement.
-const safeId = id => /^INC-[0-9]{4}$/.test(id);
+const safeId = id => typeof id === "string" && /^INC-[0-9]{4}$/.test(id);
 const validResult = r => r && Number.isSafeInteger(r.attempts) && r.attempts > 0 &&
   Number.isInteger(r.lastScore) && r.lastScore >= 0 && r.lastScore <= 70 &&
   Number.isInteger(r.bestScore) && r.bestScore >= 0 && r.bestScore <= 70 &&
@@ -43,4 +43,34 @@ export function needsCloudWrite(remoteExists, remote, local) {
   const before = mergeCloudProgress(remote, {});
   const after = mergeCloudProgress(remote, local);
   return !sameCloudProgress(before, after);
+}
+
+/**
+ * The dated production rules accept up to 100 entries but do not validate
+ * individual rows. A lossy normalization must never be used for a write.
+ * Keep both copies untouched when this client cannot represent all entries.
+ * The limit reflects the observed baseline, NOT an attestation of live rules.
+ */
+const record = value => value !== null && typeof value === "object" &&
+  (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+const exactKeys = (value, keys) => record(value) && Object.keys(value).length === keys.length &&
+  keys.every(key => Object.hasOwn(value, key));
+const rowKeys = ["attempts", "lastScore", "bestScore", "lastCompletedAt"];
+const payloadKeys = ["results", "completed", "xp"];
+const compatiblePayload = (value, remote) =>
+  exactKeys(value, remote ? ["schemaVersion", ...payloadKeys] : payloadKeys) &&
+  (!remote || value.schemaVersion === 1) &&
+  record(value.results) &&
+  Object.entries(value.results).every(([id, row]) => safeId(id) && exactKeys(row, rowKeys) && validResult(row)) &&
+  Array.isArray(value.completed) && value.completed.every(safeId) &&
+  Number.isSafeInteger(value.xp) && value.xp >= 0;
+
+export function assertCloudMergeSafe(remoteExists, remote, local) {
+  const fail = () => { throw new Error("يوجد تقدم لا يدعمه إصدار المزامنة الحالي؛ أوقفت الكتابة لحماية بياناتك. راجع الدعم قبل إعادة المحاولة."); };
+  if (!compatiblePayload(local, false) || (remoteExists && !compatiblePayload(remote, true))) fail();
+  const copies = remoteExists ? [remote, local] : [local];
+  if (copies.some(value => Object.keys(value.results).length > 100 || value.completed.length > 100)) fail();
+  const ids = new Set(copies.flatMap(value => [...Object.keys(value.results), ...value.completed]));
+  // mergeCloudProgress limits the completion union to 100; never truncate it silently.
+  if (ids.size > 100) fail();
 }
