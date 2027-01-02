@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, getDocs, collection, setDoc, deleteDoc } from "firebase/firestore";
-import { mergeCloudProgress } from "../src/utils/cloudProgressModel.js";
+import { doc, getDoc, getDocs, collection, setDoc, deleteDoc, runTransaction } from "firebase/firestore";
+import { assertCloudMergeSafe, mergeCloudProgress } from "../src/utils/cloudProgressModel.js";
 import { sha256 } from "../scripts/audit-deployed-firestore-rules.mjs";
 
 // Test-only additive candidate: preserve the dated production progress match
@@ -53,6 +53,22 @@ test("dated baseline to strict reference to additive candidate preserves represe
       await assertSucceeds(setDoc(target, data));
       assert.deepEqual((await assertSucceeds(getDoc(target))).data(), data);
     }
+    // The dated rules permit fields/IDs that the client cannot represent.
+    // Prove a guarded read/merge/write transaction leaves the exact stored
+    // synthetic record untouched, even though the legacy rules allow a write.
+    const historyOwner = env.authenticatedContext(uid("lossy-history")).firestore();
+    const historyRef = doc(historyOwner, path("lossy-history"));
+    const history = record("old-format-case", { ...row, retiredField: "preserve" });
+    await assertSucceeds(setDoc(historyRef, history));
+    const { schemaVersion: _schemaVersion, ...local } = recent;
+    assert.equal(_schemaVersion, 1);
+    await assert.rejects(runTransaction(historyOwner, async transaction => {
+      const snap = await transaction.get(historyRef);
+      assertCloudMergeSafe(snap.exists(), snap.data(), local);
+      transaction.set(historyRef, mergeCloudProgress(snap.data(), local));
+    }), /أوقفت الكتابة لحماية بياناتك/);
+    assert.deepEqual((await assertSucceeds(getDoc(historyRef))).data(), history);
+    console.log("guarded transaction preserves unrepresentable historical record under dated rules");
     await env.cleanup();
     env = await open(reference);
     for (const [name, data] of legacy) {
