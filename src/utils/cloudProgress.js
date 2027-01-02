@@ -6,12 +6,13 @@ export { cloudSyncEnabled, enableCloudSync } from "./cloudSyncPreferences.js";
 import { getCaseResults, getCompletedCaseIds } from "./caseProgress.js";
 import { getXP } from "./xp.js";
 import { progressKey } from "./progressScope.js";
-import { mergeCloudProgress, needsCloudWrite } from "./cloudProgressModel.js";
+import { assertCloudMergeSafe, mergeCloudProgress, needsCloudWrite } from "./cloudProgressModel.js";
 export { mergeCloudProgress } from "./cloudProgressModel.js";
 
 function localSnapshot() { return { results: getCaseResults(), completed: getCompletedCaseIds(), xp: getXP() }; }
 function storeLocal(data) {
   const current = localSnapshot();
+  assertCloudMergeSafe(true, data, current);
   const merged = mergeCloudProgress(current, data);
   const values = [
     ["cybertrace_case_results", JSON.stringify(merged.results)],
@@ -43,6 +44,8 @@ export function startCloudSync(uid, onStatus) {
         if (!active || !owner()) throw new Error("تغيّر الحساب أثناء المزامنة.");
         const latestLocal = localSnapshot();
         const remote = snap.exists() ? snap.data() : null;
+        // Revalidate the transaction's fresh server snapshot on every retry.
+        assertCloudMergeSafe(snap.exists(), remote, latestLocal);
         const merged = mergeCloudProgress(remote ?? {}, latestLocal);
         if (needsCloudWrite(snap.exists(), remote, latestLocal)) tx.set(ref, merged);
       });
@@ -64,6 +67,7 @@ export function startCloudSync(uid, onStatus) {
       const snap = await getDocFromServer(ref);
       if (!active || !owner()) return false;
       if (snap.exists()) storeLocal(snap.data());
+      else assertCloudMergeSafe(false, null, localSnapshot());
       remoteReady = true;
       // The explicit retry already performed an authoritative server read;
       // don't immediately buy another transaction read when nothing changed.
@@ -73,6 +77,7 @@ export function startCloudSync(uid, onStatus) {
       }
       return await publish();
     } catch (error) {
+      remoteReady = false;
       if (active && owner()) onStatus("تعذّر الاتصال بمزامنة CyberTrace: " + (error.code || error.message), { failed: true });
       return false;
     }
@@ -83,6 +88,7 @@ export function startCloudSync(uid, onStatus) {
     if (!active || !owner()) return;
     try {
       if (snap.exists()) storeLocal(snap.data());
+      else assertCloudMergeSafe(false, null, localSnapshot());
       remoteReady = !snap.metadata.fromCache;
       onStatus(remoteReady ? "الاتصال السحابي جاهز؛ يمكنك مزامنة تقدمك الآن." : "تظهر نسخة محلية مؤقتًا؛ بانتظار تأكيد الاتصال بالخادم.", remoteReady ? {} : { failed: true });
       // Firestore can send metadata-only and local-echo snapshots. Do not
@@ -91,8 +97,8 @@ export function startCloudSync(uid, onStatus) {
         if (needsCloudWrite(snap.exists(), snap.exists() ? snap.data() : null, localSnapshot())) void publish();
         else if (snap.exists()) onStatus("تقدّم CyberTrace محفوظ ومحدّث بالفعل على الخادم.", { verified: true });
       }
-    } catch (error) { onStatus(error.message, { failed: true }); }
-  }, error => { if (active && owner()) onStatus("تعذّر قراءة تقدم CyberTrace: " + (error.code || error.message), { failed: true }); });
+    } catch (error) { remoteReady = false; onStatus(error.message, { failed: true }); }
+  }, error => { remoteReady = false; if (active && owner()) onStatus("تعذّر قراءة تقدم CyberTrace: " + (error.code || error.message), { failed: true }); });
   const stop = () => {
     active = false;
     unsubscribe();
